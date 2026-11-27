@@ -19,6 +19,7 @@
 | 2026-11-19 | 4 | The Create Outfits in a Room end-to-end test follows friend requests: User B must already be User A's friend, and failure 1a checks the new message pointing to the Profile screen, then sends User B a friend request to accept. It runs only when User B is User A's only friend. |
 | 2026-11-19 | 2, 4 | Section 2 now describes the tests at `2281762`, the latest `main`, which includes the friend request tests: every test link points at that commit, and the test counts, coverage screenshots and the reasons each file is below 100% were updated from a new run. The garment test scripts and avatar prototype viewer removed in #179 are no longer described. Section 4: the Generate Daily Outfit test no longer says the app has no wash bin. |
 | 2026-11-27 | 4 | Added end-to-end tests for the other five Manage Closet use cases: Browse Items, Edit Items, Remove Items, Add Items in Wash Bin and Remove Items from Wash Bin, so all six are tested. These use cases have no formal specification in Requirements_and_Design.md, so their scenarios are written from section 3.4 and what the app does; each has its scenario-to-test-step table, and the logs of one run of all five. The tests share helpers (`androidTest/.../support/`) that add their clothes and outfits through the back-end before opening the app, and turn the emulator's network off and on for the failures without a connection. |
+| 2026-11-27 | 4 | Added end-to-end tests for Save Outfits and Browse Past Outfits, so all three Create Outfit use cases are tested, each with its scenarios, scenario-to-test-step table and logs. Their scenarios are written from section 3.4 and what the app does, as these use cases have no formal specification. The Generate Daily Outfit test now uses the shared test helpers, and scrolls to Save and Regenerate, which a long outfit pushes below the screen; its log is now from the same run as the other Create Outfit tests, on the Pixel 9 emulator (API 36). |
 
 ---
 
@@ -350,6 +351,15 @@ The Generate Daily Outfit use case is tested by [`GenerateOutfitTest.kt`](https:
 
 The test finds the outfit screens' elements by the test tags `generate_outfit_button`, `occasion_<occasion>`, `generating_outfit`, `generated_outfit_name`, `generated_outfit_weather`, `generated_outfit_item`, `generated_outfit_error`, `save_generated_outfit`, `regenerate_outfit` and `outfit_card`.
 
+The Save Outfits and Browse Past Outfits use cases are tested by [`SaveOutfitTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/SaveOutfitTest.kt) and [`BrowseOutfitsTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/BrowseOutfitsTest.kt) in the same folder, run by the same script, against the deployed back-end. Like the Manage Closet use cases, they are minor, so their scenarios in 4.2 are written from section 3.4 and what the app does, and they use the same shared helpers. Each scenario is its own test:
+
+- Before each test, it adds the clothes it needs through the back-end and only then opens the app: "E2E Save Tee" and "E2E Save Jeans" for `SaveOutfitTest`; "E2E Outfit Tee", "E2E Outfit Jeans" and "E2E Outfit Shorts" for `BrowseOutfitsTest`, which also saves an outfit "E2E Past Outfit" of the tee and the jeans, so it is the tester's newest outfit.
+- Saving a generated outfit uses the real outfit generator, with the same fixed location (UBC) as the Generate Daily Outfit test.
+- For the failure where the outfit was deleted on the tester's other device, the test deletes it through the back-end (`DELETE /outfits/:id`) while it is open in the app. The failures without a connection turn the emulator's network off and on, as for Manage Closet.
+- After each test, it turns the network back on if it was off, removes the test location, and deletes the clothes and outfits it added.
+
+The tests find the outfit screens' elements by the test tags `create_outfit_button`, `outfit_name`, `outfit_item_choice`, `save_outfit_button` and `outfit_card`, and the generated outfit's by the tags listed above for Generate Daily Outfit.
+
 The Create Outfits in a Room use case is tested by [`JoinRoomTest.kt`](https://github.com/evannawfal/fabricate/blob/228176263ed8193debda2535b0ea3dec812cf229/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/JoinRoomTest.kt) in the same folder, against the deployed back-end. A room needs two people, so the test is User A, signed in on the emulator, and a team member is User B, signed in to the app on another device and following the steps below while the test runs. User A creates the room, so User A is its host: the shared outfit is built from User A's closet, and only User A can save it.
 
 - Give the test User B's account email: run `ROOM_FRIEND_EMAIL=<User B's email> scripts/run-frontend-e2e-tests.sh` (in PowerShell, set `$env:ROOM_FRIEND_EMAIL` first). Without it the room test is skipped, so the other end-to-end tests can still run on their own.
@@ -646,27 +656,114 @@ The test finds the rooms screens' elements by the test tags `create_room`, `room
     | 3. The user selects an occasion. | Click the option tagged `occasion_casual` (`occasion_work` in `regenerating_showsAnotherOutfitWithoutSavingTheFirst`). |
     | 4. The app shows a loading indicator while the outfit is generated from the user's clean clothes, the occasion and the current weather. | Wait up to 10 seconds for the loading indicator (tagged `generating_outfit`), and check that it is displayed.<br>Wait up to 120 seconds for the generated outfit's name (tagged `generated_outfit_name`). |
     | 5. The app displays the generated outfit's items, with the weather it was based on (for example "Based on the weather: 12°C, light rain"). | Check that the heading "Casual outfit" (or "Work outfit") is present.<br>Check that the weather text (tagged `generated_outfit_weather`) contains "Based on the weather:".<br>Check that there is at least one item (tagged `generated_outfit_item`), and that each one shows the name of one of the tester's clean clothes, read from the back-end (`GET /clothing`). |
-    | 6. The user saves the outfit, or taps "Regenerate" to get a different one. | `generatingAnOutfit_showsItWithTheWeatherAndSavesIt`: click the button tagged `save_generated_outfit`.<br>Wait for the generated outfit to close, then check that the text "My Outfits" is present and that the first outfit card (tagged `outfit_card`) shows the outfit's name.<br>Check that the back-end has exactly one new outfit, with that name and the occasion "casual".<br><br>`regenerating_showsAnotherOutfitWithoutSavingTheFirst`: after steps 1-5 for a Work outfit, click the button tagged `regenerate_outfit`.<br>Repeat the checks of steps 4 and 5.<br>Check that the back-end has no new outfit. |
+    | 6. The user saves the outfit, or taps "Regenerate" to get a different one. | `generatingAnOutfit_showsItWithTheWeatherAndSavesIt`: scroll to the button tagged `save_generated_outfit` and click it.<br>Wait for the generated outfit to close, then check that the text "My Outfits" is present and that the first outfit card (tagged `outfit_card`) shows the outfit's name.<br>Check that the back-end has exactly one new outfit, with that name and the occasion "casual".<br><br>`regenerating_showsAnotherOutfitWithoutSavingTheFirst`: after steps 1-5 for a Work outfit, scroll to the button tagged `regenerate_outfit` and click it.<br>Repeat the checks of steps 4 and 5.<br>Check that the back-end has no new outfit. |
     | 1a. The user's clean clothes do not include at least one top and one bottom. | `noCleanBottom_showsWhatIsMissing`: add only the test top to the tester's closet, and mark every clean bottom in it as dirty.<br>Do steps 1-3 with the Casual occasion. |
     | 1a1. The app shows "Couldn't generate an outfit" with a message naming what is missing, for example "Your clean clothes don't include a bottom. Add one to your closet or empty your wash bin." | Wait up to 120 seconds for the error (tagged `generated_outfit_error`).<br>Check that the texts "Couldn't generate an outfit" and "Your clean clothes don't include a bottom. Add one to your closet or empty your wash bin." are present.<br>Check that there is no "Try again" button.<br>Check that the back-end has no new outfit. |
     | 4a. The outfit generation service is unavailable or does not respond in time. | Not automated: it needs the generator to fail on purpose, and the front-end end-to-end tests use the real back-end with no mocking. The back-end side is covered by the mocked `POST /outfits/generate` test "Generator unavailable", and the app's error message and "Try again" button by `OutfitsScreenTest.kt` (`unavailableServiceCanBeRetried`), which runs the Outfits screen with a fake back-end. |
     | 4b. The current weather cannot be retrieved. | Not automated, for the same reason. The back-end side is covered by the mocked `POST /outfits/generate` test "Weather unavailable", and the app's message by `OutfitsScreenTest.kt` (`missingWeatherIsCalledOut`). |
     | 4c. The user doesn't allow the app to use their location. | Not automated end to end: the test grants location access, and taking it away mid-test would affect the other end-to-end tests. The error "Couldn't generate an outfit", its "Try again" button and that no request is sent to the back-end are covered by `OutfitsScreenTest.kt` (`unavailableLocationExplainsWhyItsNeededWithoutCallingTheBackEnd`). |
 
-  - **Test Logs:**
+  - **Test Logs:** see the [Create Outfit test logs](#create-outfit-test-logs) after Browse Past Outfits.
+
+- **Use Case: Save Outfits**
+
+  **Main success scenario**
+  1. The user taps "Create outfit" on the Outfits screen, or generates an outfit (Generate Daily Outfit, steps 1-5).
+  2. For a new outfit, the app shows a name field and the user's clothes by category, and "Save outfit" is disabled with "Give the outfit a name and pick at least one item."
+  3. The user names the outfit and picks its items.
+  4. The user taps "Save outfit", or "Save" on the generated outfit.
+  5. The app shows the outfit list, with the new outfit first.
+
+  **Failure scenarios**
+  - 3a. The outfit has no name or no items.
+    - 3a1. "Save outfit" stays disabled, with "Give the outfit a name and pick at least one item."
+  - 4a. The outfit can't be saved (no network, or the server is unavailable).
+    - 4a1. The app shows the reason under the outfit's items, for example "Couldn't reach the server. Check your connection and try again.", and keeps the outfit open, so the user can tap "Save outfit" again.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user taps "Create outfit" on the Outfits screen, or generates an outfit (Generate Daily Outfit, steps 1-5). | Each test adds "E2E Save Tee" (a top) and "E2E Save Jeans" (a bottom) to the tester's closet, then opens the app, clicks "Outfits" in the bottom navigation bar and checks that "My Outfits" is displayed.<br><br>`buildingAnOutfit_savesItFirstInTheList`: click the button tagged `create_outfit_button`.<br><br>`savingAGeneratedOutfit_savesItFirstInTheList`: give the emulator the fixed location, click the button tagged `generate_outfit_button`, then the option tagged `occasion_casual`. Wait up to 120 seconds for the generated outfit's name (tagged `generated_outfit_name`), and read the names of its items (tagged `generated_outfit_item`). |
+    | 2. For a new outfit, the app shows a name field and the user's clothes by category, and "Save outfit" is disabled with "Give the outfit a name and pick at least one item." | Check that "New outfit", the field tagged `outfit_name` and the category "Tops" are displayed.<br>Check that the button tagged `save_outfit_button` is disabled, and that "Give the outfit a name and pick at least one item." is displayed. |
+    | 3. The user names the outfit and picks its items. | Type "E2E Saved Outfit" in the name field.<br>Click the items (tagged `outfit_item_choice`) "E2E Save Tee" and "E2E Save Jeans", and check that each is selected. |
+    | 4. The user taps "Save outfit", or "Save" on the generated outfit. | `buildingAnOutfit_savesItFirstInTheList`: check that the button tagged `save_outfit_button` is enabled, and click it.<br><br>`savingAGeneratedOutfit_savesItFirstInTheList`: scroll to the button tagged `save_generated_outfit` and click it. |
+    | 5. The app shows the outfit list, with the new outfit first. | `buildingAnOutfit_savesItFirstInTheList`: wait for "New outfit" to close, and check that the first outfit card (tagged `outfit_card`) shows "E2E Saved Outfit".<br>Check that the back-end has exactly one new outfit, named "E2E Saved Outfit", with the two items.<br><br>`savingAGeneratedOutfit_savesItFirstInTheList`: wait for the generated outfit to close, and check that the first outfit card shows its name.<br>Check that the back-end has exactly one new outfit, with that name and the items the generated outfit showed. |
+    | 3a. The outfit has no name or no items. | `outfitWithoutANameOrItems_cantBeSaved`: do steps 1 and 2, type "E2E Saved Outfit" in the name field and check that the save button is still disabled.<br>Click "E2E Save Tee" and check that the button is enabled, then clear the name field. |
+    | 3a1. "Save outfit" stays disabled, with "Give the outfit a name and pick at least one item." | Check that the save button is disabled and that "Give the outfit a name and pick at least one item." is displayed.<br>Click "Back", check that "My Outfits" is displayed, and that the back-end has no new outfit. |
+    | 4a. The outfit can't be saved (no network, or the server is unavailable). | `noConnection_keepsTheOutfitToSaveAgain`: do steps 1-3, then turn off the emulator's Wi-Fi and mobile data and wait until the back-end can't be reached.<br>Click the save button. |
+    | 4a1. The app shows the reason under the outfit's items, for example "Couldn't reach the server. Check your connection and try again.", and keeps the outfit open, so the user can tap "Save outfit" again. | Wait up to 10 seconds for "Couldn't reach the server. Check your connection and try again.", and check that "New outfit" and the name "E2E Saved Outfit" are still displayed.<br>Turn the Wi-Fi and mobile data back on, and click the save button again.<br>Check step 5 as in `buildingAnOutfit_savesItFirstInTheList`. |
+
+  - **Test Logs:** see the [Create Outfit test logs](#create-outfit-test-logs) after Browse Past Outfits.
+
+- **Use Case: Browse Past Outfits**
+
+  **Main success scenario**
+  1. The user opens the Outfits tab.
+  2. The app shows the user's saved outfits, newest first, each with its name and the photos of its items.
+  3. The user taps an outfit.
+  4. The app opens it, with its name and its items picked among the user's clothes.
+  5. The user changes its name or items and taps "Save changes", or taps "Delete outfit" and confirms with "Delete" ("Delete this outfit?", "Its clothes stay in your closet.").
+  6. The app shows the outfit list with the changed outfit, or without the deleted one. A deleted outfit's clothes stay in the closet.
+
+  **Failure scenarios**
+  - 2a. The outfits can't be loaded (no network, or the server is unavailable).
+    - 2a1. The app shows "Couldn't load your outfits" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and a "Try again" button.
+    - 2a2. The user taps "Try again" and the app repeats step 2.
+  - 5a. The user clears the name or unpicks every item.
+    - 5a1. "Save changes" is disabled, with "Give the outfit a name and pick at least one item."
+  - 5b. The outfit was deleted in the meantime, for example on the user's other device.
+    - 5b1. The app shows "This outfit no longer exists." and the outfit stays open.
+  - 5c. The user taps "Cancel" instead of "Delete".
+    - 5c1. The outfit stays open, and stays in the list.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens the Outfits tab. | Each test adds "E2E Outfit Tee" (a top), "E2E Outfit Jeans" and "E2E Outfit Shorts" (bottoms) to the tester's closet, and saves an outfit "E2E Past Outfit" of the tee and the jeans.<br>Open the app, click "Outfits" in the bottom navigation bar, and check that "My Outfits" is displayed. |
+    | 2. The app shows the user's saved outfits, newest first, each with its name and the photos of its items. | Wait up to 10 seconds for an outfit card (tagged `outfit_card`) named "E2E Past Outfit", and check that it is the first card. |
+    | 3. The user taps an outfit. | Click the card "E2E Past Outfit". |
+    | 4. The app opens it, with its name and its items picked among the user's clothes. | Check that "Edit outfit" is displayed and that the field tagged `outfit_name` shows "E2E Past Outfit".<br>Check that the items (tagged `outfit_item_choice`) "E2E Outfit Tee" and "E2E Outfit Jeans" are selected, and "E2E Outfit Shorts" is not. |
+    | 5. The user changes its name or items and taps "Save changes", or taps "Delete outfit" and confirms with "Delete" ("Delete this outfit?", "Its clothes stay in your closet."). | `editingAnOutfit_savesItsNewNameAndItems`: replace the name with "E2E Renamed Outfit", click "E2E Outfit Jeans" and "E2E Outfit Shorts", and click "Save changes".<br><br>`deletingAnOutfit_keepsItsClothesInTheCloset`: scroll to "Delete outfit" and click it, check that "Delete this outfit?" and "Its clothes stay in your closet." are displayed, and click "Delete". |
+    | 6. The app shows the outfit list with the changed outfit, or without the deleted one. A deleted outfit's clothes stay in the closet. | `editingAnOutfit_savesItsNewNameAndItems`: wait for "Edit outfit" to close, check that the card "E2E Renamed Outfit" is displayed and that no card is "E2E Past Outfit".<br>Check that the back-end's outfit has the new name and the tee and the shorts.<br><br>`deletingAnOutfit_keepsItsClothesInTheCloset`: wait for "Edit outfit" to close, and check that no card is "E2E Past Outfit" and that the back-end no longer has the outfit.<br>Check that the back-end's closet still has the tee and the jeans, click "Closet", and check that their cards (tagged `closet_item`) are displayed. |
+    | 2a. The outfits can't be loaded (no network, or the server is unavailable). | `outfitsThatCantLoad_canBeLoadedAgainOnceOnline`: turn off the emulator's Wi-Fi and mobile data and wait until the back-end can't be reached.<br>Open the app and click "Outfits". |
+    | 2a1. The app shows "Couldn't load your outfits" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and a "Try again" button. | Wait up to 10 seconds for "Couldn't load your outfits", and check that "Couldn't reach the server. Check your connection and try again." is displayed. |
+    | 2a2. The user taps "Try again" and the app repeats step 2. | Turn the Wi-Fi and mobile data back on, and click "Try again".<br>Wait up to 10 seconds for the card "E2E Past Outfit", and check that it is the first card. |
+    | 5a. The user clears the name or unpicks every item. | `outfitWithoutANameOrItems_cantBeSaved`: do steps 1-4, clear the name field, and check that the button tagged `save_outfit_button` is disabled.<br>Type "E2E Past Outfit" again, then click "E2E Outfit Tee" and "E2E Outfit Jeans" to unpick them. |
+    | 5a1. "Save changes" is disabled, with "Give the outfit a name and pick at least one item." | Check that the save button is disabled and that "Give the outfit a name and pick at least one item." is displayed.<br>Click "Back", and check that the back-end's outfit still has the tee and the jeans. |
+    | 5b. The outfit was deleted in the meantime, for example on the user's other device. | `outfitDeletedOnAnotherDevice_cantBeSaved`: do steps 1-4, then delete the outfit through the back-end, as the tester's other device would.<br>Add " 2" to the name and click "Save changes". |
+    | 5b1. The app shows "This outfit no longer exists." and the outfit stays open. | Wait up to 10 seconds for "This outfit no longer exists.", and check that "Edit outfit" is still displayed. |
+    | 5c. The user taps "Cancel" instead of "Delete". | `cancellingTheDelete_keepsTheOutfit`: do steps 1-4, click "Delete outfit", then "Cancel". |
+    | 5c1. The outfit stays open, and stays in the list. | Wait for "Delete this outfit?" to close, and check that "Edit outfit" is still displayed.<br>Click "Back", check that the card "E2E Past Outfit" is displayed, and that the back-end still has the outfit. |
+
+  - <a id="create-outfit-test-logs"></a>**Test Logs** (Generate Daily Outfit, Save Outfits and Browse Past Outfits):
     ```
     > Task :app:connectedDebugAndroidTest
-    Starting 3 tests on Pixel_API_35(AVD) - 15
-    Pixel_API_35(AVD) - 15 Tests 0/3 completed. (0 skipped) (0 failed)
-    Pixel_API_35(AVD) - 15 Tests 1/3 completed. (0 skipped) (0 failed)
-    Pixel_API_35(AVD) - 15 Tests 2/3 completed. (0 skipped) (0 failed)
-    Finished 3 tests on Pixel_API_35(AVD) - 15
-    BUILD SUCCESSFUL in 2m 1s
+    Starting 13 tests on Pixel_9(AVD) - 16
+    Pixel_9(AVD) - 16 Tests 1/13 completed. (0 skipped) (0 failed)
+    ...
+    Pixel_9(AVD) - 16 Tests 12/13 completed. (0 skipped) (0 failed)
+    Finished 13 tests on Pixel_9(AVD) - 16
+    BUILD SUCCESSFUL in 3m 56s
 
-    com.example.cpen321application.e2e.GenerateOutfitTest (Pixel emulator, API 35, deployed back-end):
-      regenerating_showsAnotherOutfitWithoutSavingTheFirst              PASSED (49.71 s)
-      noCleanBottom_showsWhatIsMissing                                  PASSED (20.63 s)
-      generatingAnOutfit_showsItWithTheWeatherAndSavesIt                PASSED (20.67 s)
+    Pixel 9 emulator, API 36, deployed back-end:
+    com.example.cpen321application.e2e.GenerateOutfitTest
+      generatingAnOutfit_showsItWithTheWeatherAndSavesIt                PASSED (18.41 s)
+      regenerating_showsAnotherOutfitWithoutSavingTheFirst              PASSED (14.20 s)
+      noCleanBottom_showsWhatIsMissing                                  PASSED (11.33 s)
+    com.example.cpen321application.e2e.SaveOutfitTest
+      buildingAnOutfit_savesItFirstInTheList                            PASSED (13.68 s)
+      savingAGeneratedOutfit_savesItFirstInTheList                      PASSED (22.61 s)
+      outfitWithoutANameOrItems_cantBeSaved                             PASSED (26.27 s)
+      noConnection_keepsTheOutfitToSaveAgain                            PASSED (22.72 s)
+    com.example.cpen321application.e2e.BrowseOutfitsTest
+      editingAnOutfit_savesItsNewNameAndItems                           PASSED (13.00 s)
+      deletingAnOutfit_keepsItsClothesInTheCloset                       PASSED (14.82 s)
+      outfitsThatCantLoad_canBeLoadedAgainOnceOnline                    PASSED (18.55 s)
+      outfitWithoutANameOrItems_cantBeSaved                             PASSED (15.48 s)
+      outfitDeletedOnAnotherDevice_cantBeSaved                          PASSED (10.92 s)
+      cancellingTheDelete_keepsTheOutfit                                PASSED (11.62 s)
     ```
 
 - **Use Case: Create Outfits in a Room**
