@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,6 +102,32 @@ class AvatarViewModelTest {
         val state = viewModel.awaitState { it.tryingOnId == null }
         assertEquals(setOf(ClothingCategory.Top), state.worn.keys)
         assertTrue(state.isWorn(shirt))
+    }
+
+    @Test
+    fun wearingAnOutfitPutsOnOneItemOfEachKindAndListsTheRest() {
+        val viewModel = viewModel()
+
+        viewModel.wearOutfit(listOf(tee, shirt, jeans, sneakers))
+
+        val state = viewModel.awaitState { it.isWorn(jeans) && it.tryingOnId == null }
+        assertEquals(setOf(ClothingCategory.Top, ClothingCategory.Bottom), state.worn.keys)
+        assertTrue(state.isWorn(tee))
+        assertEquals(listOf(shirt, sneakers), state.notShown)
+        assertFalse(state.isWearingOutfit)
+    }
+
+    @Test
+    fun wearingAnOutfitReplacesWhatTheAvatarHadOn() {
+        val viewModel = viewModel()
+        viewModel.toggleGarment(shirt)
+        viewModel.awaitState { it.isWorn(shirt) }
+
+        viewModel.wearOutfit(listOf(jeans))
+
+        val state = viewModel.awaitState { it.isWorn(jeans) }
+        assertEquals(setOf(ClothingCategory.Bottom), state.worn.keys)
+        assertTrue(state.notShown.isEmpty())
     }
 
     @Test

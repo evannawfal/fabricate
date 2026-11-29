@@ -9,6 +9,8 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.example.cpen321application.screens.VIEW_ON_AVATAR_TAG
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -58,6 +60,7 @@ class OutfitsScreenTest {
     private val closet = listOf(hoodie, jeans, sneakers)
     private val weekend = Outfit("o1", "Weekend", listOf(hoodie, jeans))
     private lateinit var viewModel: OutfitsViewModel
+    private val viewedOnAvatar = mutableListOf<List<ClothingItem>>()
 
     private val rain = Weather(9, "Rain", "light rain")
     private val rainyDay = GeneratedOutfit("Rainy day layers", OutfitOccasion.Work, listOf(hoodie, jeans), rain)
@@ -80,7 +83,9 @@ class OutfitsScreenTest {
         val repository = FakeOutfitRepository(outfits, closetItems)
         repository.listError = listError
         viewModel = OutfitsViewModel(repository, location)
-        composeRule.setContent { OutfitsScreen(viewModel, closetItems) }
+        composeRule.setContent {
+            OutfitsScreen(viewModel, closetItems, onViewOnAvatar = { viewedOnAvatar += it })
+        }
         return repository
     }
 
@@ -89,6 +94,35 @@ class OutfitsScreenTest {
         showOutfits(listOf(Outfit("o1", "Weekend", listOf(hoodie, jeans))))
 
         composeRule.onNodeWithText("Weekend").assertIsDisplayed()
+    }
+
+    @Test
+    fun viewOnAvatar_sendsTheOutfitsItemsWithoutOpeningIt() {
+        showOutfits(listOf(weekend))
+
+        composeRule.onNodeWithContentDescription("View on avatar").performClick()
+
+        assertEquals(listOf(listOf(hoodie, jeans)), viewedOnAvatar)
+        composeRule.onNodeWithTag(SAVE_OUTFIT_BUTTON_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun viewOnAvatar_isHiddenWhenNothingInTheOutfitCanBeWorn() {
+        showOutfits(listOf(Outfit("o2", "Just shoes", listOf(sneakers))))
+
+        composeRule.onNodeWithText("Just shoes").assertIsDisplayed()
+        composeRule.onNodeWithTag(VIEW_ON_AVATAR_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun generatedOutfit_canBeViewedOnTheAvatar() {
+        val repository = showOutfits()
+        repository.generateResult = { rainyDay }
+
+        generateForWork()
+        composeRule.onNodeWithTag(VIEW_ON_AVATAR_TAG).performScrollTo().performClick()
+
+        assertEquals(listOf(listOf(hoodie, jeans)), viewedOnAvatar)
     }
 
     @Test

@@ -21,6 +21,7 @@
 | 2026-11-26 | 4.1 | `POST /outfits` and `PATCH /outfits/{id}` limit how many items of each category an outfit can have (400), and reject an outfit with the same items as another of the user's outfits, even under a different name (409). Before, an outfit could have any number of tops and bottoms, and the same outfit could be saved twice (issues #192 and #195). The outfit editor stops picks at each limit and says why, warns about a duplicate before saving, and lists an outfit's own items first when editing it. |
 | 2026-11-26 | 4.1 | `POST /outfits/generate` returns outfits the avatar can wear: exactly one top and one bottom, no dress, and at most one outerwear piece, one pair of shoes and three accessories. Before, it could pick two tops, which the avatar can't show (issue #196). |
 | 2026-11-26 | 3.4, 4.1 | Like counts on the feed update live: the app reloads the feed with `GET /posts` every 5 seconds while it is open and in the foreground. Before, they only changed after a manual refresh (issue #187). We chose polling over a Socket.IO event because the sockets are only opened for rooms. |
+| 2026-11-29 | 3.4, 3.5 | Saved and generated outfits can be shown on the avatar with "View on avatar", and the avatar's try-on picker shows each item's photo instead of only its name (issue #190). This is part of use case 12, View items on avatar, so the use case diagram is unchanged. Use case 2 step 6 mentions the new button. |
 
 ---
 
@@ -72,7 +73,7 @@ Each use case below has the same name as in the use case diagram. **Major** use 
 
 - Use cases for feature 2: **Customize Avatar**
 11. **Customize avatar proportion** (major): The user enters their height, shoulder width and hip width in centimeters, and the app builds their 3D avatar from these measurements.
-12. **View items on avatar** (minor): The user tries clothing items from their closet on their 3D avatar, one of each kind at a time (a top, a bottom and outerwear).
+12. **View items on avatar** (minor): The user tries clothing items from their closet on their 3D avatar, one of each kind at a time (a top, a bottom and outerwear), picking them by photo. They can also tap "View on avatar" on a saved or generated outfit to see its top, bottom and outerwear on the avatar together; the app names the outfit's items it can't show, such as shoes, accessories or a second top.
 13. **Resize item on avatar** (minor): While viewing an item on their avatar, the user adjusts its size to fit the avatar.
 14. **Manipulate views of avatar** (minor): The user rotates, zooms and moves the camera around their avatar to see it from different angles.
 
@@ -149,7 +150,7 @@ Each use case below has the same name as in the use case diagram. **Major** use 
 3. The user selects an occasion.
 4. The app shows a loading indicator while the outfit is generated from the user's clean clothes, the occasion and the current weather.
 5. The app displays the generated outfit's items, with the weather it was based on (for example "Based on the weather: 12°C, light rain").
-6. The user saves the outfit, or taps "Regenerate" to get a different one.
+6. The user saves the outfit, taps "View on avatar" to see it on their avatar, or taps "Regenerate" to get a different one.
 
 **Failure scenario(s)**:
 

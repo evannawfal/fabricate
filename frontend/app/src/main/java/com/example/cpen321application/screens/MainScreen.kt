@@ -54,6 +54,7 @@ import com.example.cpen321application.viewmodel.ProfileViewModel
 import com.example.cpen321application.viewmodel.ShopViewModel
 import com.example.cpen321application.screens.social.SocialScreen
 import com.example.cpen321application.data.SocialRepository
+import com.example.cpen321application.model.ClothingItem
 import com.example.cpen321application.viewmodel.SocialViewModel
 
 /** The 4 tabs shown in the bottom navigation bar. */
@@ -83,6 +84,8 @@ fun MainScreen(
 ) {
   var destination by rememberSaveable { mutableStateOf(Destination.Closet) }
   var confirmingSignOut by rememberSaveable { mutableStateOf(false) }
+  // Items from "View on avatar", waiting for the Avatar tab to put them on.
+  var outfitToWear by remember { mutableStateOf<List<ClothingItem>?>(null) }
 
   val closetViewModel: ClosetViewModel = viewModel { ClosetViewModel(repositories.clothing) }
   val outfitsViewModel: OutfitsViewModel = viewModel { OutfitsViewModel(repositories.outfits, repositories.location) }
@@ -110,10 +113,23 @@ fun MainScreen(
       Destination.Outfits -> {
         // Outfits can also be saved from a room, so the list is reloaded each time the tab opens.
         LaunchedEffect(Unit) { outfitsViewModel.loadOutfits() }
-        OutfitsScreen(outfitsViewModel, closet.items, contentModifier)
+        OutfitsScreen(
+          outfitsViewModel,
+          closet.items,
+          contentModifier,
+          onViewOnAvatar = { items ->
+            outfitToWear = items
+            destination = Destination.Avatar
+          },
+        )
       }
       Destination.Social -> SocialScreen(socialViewModel, contentModifier)
-      Destination.Avatar -> AvatarRoute(repositories.clothing, contentModifier)
+      Destination.Avatar -> AvatarRoute(
+        repositories.clothing,
+        contentModifier,
+        outfitToWear = outfitToWear,
+        onOutfitWorn = { outfitToWear = null },
+      )
       Destination.Shop -> ShopScreen(shopViewModel, closet.items, contentModifier)
       Destination.Rooms -> RoomsRoute(repositories.rooms, contentModifier)
       Destination.Profile -> ProfileScreen(

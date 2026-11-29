@@ -46,6 +46,10 @@ data class AvatarUiState(
   val worn: Map<ClothingCategory, WornGarment> = emptyMap(),
   val tryingOnId: String? = null,
   val tryOnError: String? = null,
+  /** Items of the last outfit put on with [AvatarViewModel.wearOutfit] that the avatar can't show. */
+  val notShown: List<ClothingItem> = emptyList(),
+  /** True while [AvatarViewModel.wearOutfit] loads an outfit's models. */
+  val isWearingOutfit: Boolean = false,
 ) {
   val garmentModels: Map<ClothingCategory, File> get() = worn.mapValues { it.value.model }
   val garmentSizes: Map<ClothingCategory, Float> get() = worn.mapValues { it.value.size }
@@ -106,21 +110,55 @@ class AvatarViewModel(
       _uiState.update { it.copy(worn = it.worn - item.category) }
       return
     }
-    _uiState.update { it.copy(tryingOnId = item.id, tryOnError = null) }
+    _uiState.update { it.copy(tryingOnId = item.id, tryOnError = null, notShown = emptyList()) }
+    viewModelScope.launch { putOn(item) }
+  }
+
+  /**
+   * Dresses the avatar in [items] in place of whatever it's wearing: one top, bottom and
+   * outerwear each. Anything else, such as shoes or a second top, goes in [AvatarUiState.notShown].
+   * Every model is loaded before any is put on, so the avatar viewer is rebuilt only once.
+   */
+  fun wearOutfit(items: List<ClothingItem>) {
+    if (_uiState.value.tryingOnId != null) return
+    val toWear = items.filter { it.category.supportsModel }.distinctBy { it.category }
+    _uiState.update {
+      it.copy(
+        isWearingOutfit = toWear.isNotEmpty(),
+        tryingOnId = toWear.firstOrNull()?.id,
+        tryOnError = null,
+        notShown = items - toWear.toSet(),
+      )
+    }
+    if (toWear.isEmpty()) return
     viewModelScope.launch {
-      try {
-        val model = if (item.hasModel) clothing.modelFile(item.id) else clothing.generateModel(item.id)
-        _uiState.update { s ->
-          s.copy(
-            worn = s.worn + (item.category to WornGarment(item.id, model, item = item)),
-            wardrobe = s.wardrobe.map { if (it.id == item.id) it.copy(hasModel = true) else it },
-            tryingOnId = null,
-          )
-        }
-      } catch (e: ClothingRepositoryException) {
-        _uiState.update { it.copy(tryingOnId = null, tryOnError = e.message) }
+      val loaded = toWear.mapNotNull { item ->
+        _uiState.update { it.copy(tryingOnId = item.id) }
+        loadModel(item)?.let { model -> item.category to WornGarment(item.id, model, item = item) }
+      }
+      _uiState.update { it.copy(worn = loaded.toMap(), tryingOnId = null, isWearingOutfit = false) }
+    }
+  }
+
+  private suspend fun putOn(item: ClothingItem) {
+    val model = loadModel(item)
+    _uiState.update { s ->
+      if (model == null) {
+        s.copy(tryingOnId = null)
+      } else {
+        s.copy(worn = s.worn + (item.category to WornGarment(item.id, model, item = item)), tryingOnId = null)
       }
     }
+  }
+
+  /** The item's 3D model, built first if it has none, or null with [AvatarUiState.tryOnError] set. */
+  private suspend fun loadModel(item: ClothingItem): File? = try {
+    val model = if (item.hasModel) clothing.modelFile(item.id) else clothing.generateModel(item.id)
+    _uiState.update { s -> s.copy(wardrobe = s.wardrobe.map { if (it.id == item.id) it.copy(hasModel = true) else it }) }
+    model
+  } catch (e: ClothingRepositoryException) {
+    _uiState.update { it.copy(tryOnError = e.message, tryingOnId = null) }
+    null
   }
 
   fun setGarmentSize(category: ClothingCategory, size: Float) {

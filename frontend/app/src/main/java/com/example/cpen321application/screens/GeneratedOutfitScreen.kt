@@ -89,6 +89,7 @@ internal fun GeneratedOutfitScreen(
     onSave: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    onViewOnAvatar: (List<ClothingItem>) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -103,7 +104,13 @@ internal fun GeneratedOutfitScreen(
             .weight(1f)
         when {
             generation.isGenerating -> GeneratingIndicator(contentModifier)
-            outfit != null -> GeneratedOutfitDetails(outfit, isSaving, saveError, onRegenerate, onSave, contentModifier)
+            outfit != null -> GeneratedOutfitDetails(
+                outfit,
+                isSaving,
+                saveError,
+                GeneratedOutfitCallbacks(onRegenerate, onSave, onViewOnAvatar = { onViewOnAvatar(outfit.items) }),
+                contentModifier,
+            )
             else -> Box(contentModifier) {
                 EmptyState(
                     title = "Couldn't generate an outfit",
@@ -138,8 +145,7 @@ private fun GeneratedOutfitDetails(
     outfit: GeneratedOutfit,
     isSaving: Boolean,
     saveError: String?,
-    onRegenerate: () -> Unit,
-    onSave: () -> Unit,
+    callbacks: GeneratedOutfitCallbacks,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -166,7 +172,7 @@ private fun GeneratedOutfitDetails(
             outfit.items.forEach { item -> GeneratedItem(item) }
         }
         saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        GeneratedOutfitActions(isSaving, onRegenerate, onSave)
+        GeneratedOutfitActions(isSaving, callbacks, showViewOnAvatar = canShowOnAvatar(outfit.items))
     }
 }
 
@@ -188,10 +194,16 @@ private fun GeneratedItem(item: ClothingItem) {
     }
 }
 
+private class GeneratedOutfitCallbacks(
+    val onRegenerate: () -> Unit,
+    val onSave: () -> Unit,
+    val onViewOnAvatar: () -> Unit,
+)
+
 @Composable
-private fun GeneratedOutfitActions(isSaving: Boolean, onRegenerate: () -> Unit, onSave: () -> Unit) {
+private fun GeneratedOutfitActions(isSaving: Boolean, callbacks: GeneratedOutfitCallbacks, showViewOnAvatar: Boolean) {
     Button(
-        onClick = onSave,
+        onClick = callbacks.onSave,
         enabled = !isSaving,
         modifier = Modifier
             .fillMaxWidth()
@@ -203,8 +215,19 @@ private fun GeneratedOutfitActions(isSaving: Boolean, onRegenerate: () -> Unit, 
             Text("Save")
         }
     }
+    if (showViewOnAvatar) {
+        OutlinedButton(
+            onClick = callbacks.onViewOnAvatar,
+            enabled = !isSaving,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(VIEW_ON_AVATAR_TAG),
+        ) {
+            Text(VIEW_ON_AVATAR_LABEL)
+        }
+    }
     OutlinedButton(
-        onClick = onRegenerate,
+        onClick = callbacks.onRegenerate,
         enabled = !isSaving,
         modifier = Modifier
             .fillMaxWidth()

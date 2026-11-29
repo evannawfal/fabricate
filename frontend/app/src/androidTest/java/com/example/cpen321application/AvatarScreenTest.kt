@@ -8,6 +8,9 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.example.cpen321application.screens.CLOSET_ITEM_IMAGE_TAG
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -149,6 +152,31 @@ class AvatarScreenTest {
         composeRule.onNodeWithText("Creating 3D model…").assertIsDisplayed()
         // Only one item is put on at a time.
         composeRule.onNodeWithText("Blue Shirt").assertIsNotEnabled()
+    }
+
+    @Test
+    fun tryOn_showsEachItemsPhoto() {
+        val photographed = shirt.copy(imageUrl = "https://example.com/shirt.jpg")
+        showTryOn(AvatarUiState(wardrobe = listOf(photographed, jeans)))
+
+        composeRule.onNodeWithTag("avatar_garment_${shirt.id}", useUnmergedTree = true)
+            .assert(hasAnyDescendant(hasTestTag(CLOSET_ITEM_IMAGE_TAG)))
+        composeRule.onNodeWithText("Blue Shirt").assertIsDisplayed()
+    }
+
+    @Test
+    fun tryOn_saysWhichOutfitItemsCantBeShown() {
+        val sneakers = ClothingItem("3", "White Sneakers", ClothingCategory.Shoes, "white", "casual")
+        showTryOn(AvatarUiState(wardrobe = listOf(shirt, jeans), notShown = listOf(sneakers)))
+
+        composeRule.onNodeWithText("Not shown on the avatar: White Sneakers", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun whilePuttingOnAnOutfit_waitsToShowTheAvatar() {
+        showAvatarScreen(AvatarUiState(modelFile = File("avatar.glb"), wardrobe = listOf(shirt), isWearingOutfit = true, tryingOnId = shirt.id))
+
+        composeRule.onNodeWithText("Putting on the outfit…").assertIsDisplayed()
     }
 
     @Test

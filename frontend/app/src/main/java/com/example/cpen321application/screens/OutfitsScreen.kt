@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -24,6 +25,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,11 +45,14 @@ import com.example.cpen321application.data.hasLocationPermission
 import com.example.cpen321application.model.ClothingItem
 import com.example.cpen321application.model.Outfit
 import com.example.cpen321application.model.OutfitOccasion
+import com.example.cpen321application.model.supportsModel
 import com.example.cpen321application.viewmodel.OutfitsUiState
 import com.example.cpen321application.viewmodel.OutfitsViewModel
 
 // Test tags for the Create Outfit end-to-end test.
 const val OUTFIT_CARD_TAG = "outfit_card"
+const val VIEW_ON_AVATAR_TAG = "view_on_avatar"
+const val VIEW_ON_AVATAR_LABEL = "View on avatar"
 const val CREATE_OUTFIT_BUTTON_TAG = "create_outfit_button"
 const val GENERATE_OUTFIT_BUTTON_TAG = "generate_outfit_button"
 
@@ -59,7 +64,12 @@ private const val PREVIEW_ITEM_COUNT = 4
  * Generate outfit asks for an occasion, then shows an outfit picked for it and the weather.
  */
 @Composable
-fun OutfitsScreen(viewModel: OutfitsViewModel, closetItems: List<ClothingItem>, modifier: Modifier = Modifier) {
+fun OutfitsScreen(
+    viewModel: OutfitsViewModel,
+    closetItems: List<ClothingItem>,
+    modifier: Modifier = Modifier,
+    onViewOnAvatar: (List<ClothingItem>) -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsState()
     var choosingOccasion by rememberSaveable { mutableStateOf(false) }
     val generate = rememberGenerateWithLocation(viewModel)
@@ -76,6 +86,7 @@ fun OutfitsScreen(viewModel: OutfitsViewModel, closetItems: List<ClothingItem>, 
                 onRegenerate = { generate(generation.occasion) },
                 onSave = viewModel::saveGenerated,
                 onClose = viewModel::closeGeneration,
+                onViewOnAvatar = onViewOnAvatar,
                 modifier = modifier,
             )
         }
@@ -84,7 +95,12 @@ fun OutfitsScreen(viewModel: OutfitsViewModel, closetItems: List<ClothingItem>, 
             OutfitEditor(state, draft, closetItems, viewModel, modifier)
         }
         else -> Box(modifier = modifier.fillMaxSize()) {
-            OutfitList(state, onOpenOutfit = viewModel::startEditing, onRetry = viewModel::loadOutfits)
+            OutfitList(
+                state,
+                onOpenOutfit = viewModel::startEditing,
+                onViewOnAvatar = { onViewOnAvatar(it.items) },
+                onRetry = viewModel::loadOutfits,
+            )
             OutfitActions(
                 onGenerate = { choosingOccasion = true },
                 onCreate = viewModel::startCreating,
@@ -159,7 +175,12 @@ private fun OutfitActions(onGenerate: () -> Unit, onCreate: () -> Unit, modifier
 }
 
 @Composable
-private fun OutfitList(state: OutfitsUiState, onOpenOutfit: (Outfit) -> Unit, onRetry: () -> Unit) {
+private fun OutfitList(
+    state: OutfitsUiState,
+    onOpenOutfit: (Outfit) -> Unit,
+    onViewOnAvatar: (Outfit) -> Unit,
+    onRetry: () -> Unit,
+) {
     Column(modifier = Modifier.fillMaxSize()) {
         when {
             state.isLoading && state.outfits.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -180,7 +201,7 @@ private fun OutfitList(state: OutfitsUiState, onOpenOutfit: (Outfit) -> Unit, on
                 modifier = Modifier.fillMaxSize(),
             ) {
                 items(state.outfits, key = { it.id }) { outfit ->
-                    OutfitCard(outfit, onClick = { onOpenOutfit(outfit) })
+                    OutfitCard(outfit, onClick = { onOpenOutfit(outfit) }, onViewOnAvatar = { onViewOnAvatar(outfit) })
                 }
             }
         }
@@ -188,7 +209,7 @@ private fun OutfitList(state: OutfitsUiState, onOpenOutfit: (Outfit) -> Unit, on
 }
 
 @Composable
-private fun OutfitCard(outfit: Outfit, onClick: () -> Unit) {
+private fun OutfitCard(outfit: Outfit, onClick: () -> Unit, onViewOnAvatar: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier
@@ -196,12 +217,20 @@ private fun OutfitCard(outfit: Outfit, onClick: () -> Unit) {
             .testTag(OUTFIT_CARD_TAG),
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                outfit.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    outfit.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (canShowOnAvatar(outfit.items)) {
+                    IconButton(onClick = onViewOnAvatar, modifier = Modifier.testTag(VIEW_ON_AVATAR_TAG)) {
+                        Icon(Icons.Filled.Face, contentDescription = VIEW_ON_AVATAR_LABEL)
+                    }
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 outfit.items.take(PREVIEW_ITEM_COUNT).forEach { item ->
                     ClothingThumbnail(item, Modifier.size(64.dp))
@@ -214,3 +243,6 @@ private fun OutfitCard(outfit: Outfit, onClick: () -> Unit) {
         }
     }
 }
+
+/** Whether any of [items] is a kind of clothing the avatar can wear. */
+internal fun canShowOnAvatar(items: List<ClothingItem>) = items.any { it.category.supportsModel }

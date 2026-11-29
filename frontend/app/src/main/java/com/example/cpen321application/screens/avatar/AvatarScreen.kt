@@ -56,11 +56,20 @@ internal val ControlSpacing = 8.dp
 private const val SCRIM_ALPHA = 0.4f
 
 @Composable
-fun AvatarRoute(clothingRepository: ClothingRepository, modifier: Modifier = Modifier) {
+fun AvatarRoute(
+    clothingRepository: ClothingRepository,
+    modifier: Modifier = Modifier,
+    outfitToWear: List<ClothingItem>? = null,
+    onOutfitWorn: () -> Unit = {},
+) {
     val context = LocalContext.current
     val avatarViewModel: AvatarViewModel = viewModel {
         AvatarViewModel(SessionStore(context), AvatarStore(context), clothingRepository)
     }
+    // An outfit sent here with "View on avatar" is put on once, then forgotten. It starts before
+    // the first frame so the 3D viewer isn't created only to be rebuilt straight away.
+    remember(outfitToWear) { outfitToWear?.let(avatarViewModel::wearOutfit) }
+    LaunchedEffect(outfitToWear) { if (outfitToWear != null) onOutfitWorn() }
     val uiState by avatarViewModel.uiState.collectAsState()
     LaunchedEffect(avatarViewModel) { avatarViewModel.loadWardrobe() }
 
@@ -135,7 +144,13 @@ private fun AvatarPreview(
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         val modelFile = uiState.modelFile
-        if (modelFile != null) {
+        if (uiState.isWearingOutfit) {
+            // Rebuilding the viewer while it's still loading crashes SceneView, so it waits.
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator()
+                Text(stringResource(R.string.avatar_wearing_outfit), style = MaterialTheme.typography.bodyMedium)
+            }
+        } else if (modelFile != null) {
             key(uiState.modelVersion, uiState.garmentModels) {
                 AvatarViewer(
                     modelFile = modelFile,
