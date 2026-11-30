@@ -10,7 +10,6 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 
 const val UI_TIMEOUT_MS = 10_000L
 
-// [useUnmergedTree] finds tagged nodes inside a clickable card, like a closet card's wash bin badge.
 fun ComposeTestRule.waitFor(
     matcher: SemanticsMatcher,
     timeoutMillis: Long = UI_TIMEOUT_MS,

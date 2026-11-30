@@ -70,9 +70,9 @@ class EditItemTest {
 
         composeRule.onNodeWithText("Edit details").performScrollTo().performClick()
         composeRule.onNodeWithText("Edit item").assertIsDisplayed()
-        composeRule.onNode(hasTestTag(NAME_FIELD) and hasText(TEST_ITEM)).assertIsDisplayed()
-        composeRule.onNode(hasTestTag(COLOR_FIELD) and hasText("black")).assertIsDisplayed()
-        composeRule.onNode(hasTestTag(STYLE_FIELD) and hasText("casual")).assertIsDisplayed()
+        composeRule.onNode(hasTestTag(NAME_FIELD_TAG) and hasText(TEST_ITEM)).assertIsDisplayed()
+        composeRule.onNode(hasTestTag(COLOR_FIELD_TAG) and hasText("black")).assertIsDisplayed()
+        composeRule.onNode(hasTestTag(STYLE_FIELD_TAG) and hasText("casual")).assertIsDisplayed()
         composeRule.onNodeWithText("Save").assertIsEnabled()
     }
 
@@ -94,10 +94,10 @@ class EditItemTest {
         openEditDialog()
 
         // Step 5
-        replaceText(NAME_FIELD, EDITED_NAME)
+        replaceText(NAME_FIELD_TAG, EDITED_NAME)
         composeRule.onNodeWithText(ClothingCategory.Bottom.label).performClick()
-        replaceText(COLOR_FIELD, "navy")
-        replaceText(STYLE_FIELD, "formal")
+        replaceText(COLOR_FIELD_TAG, "navy")
+        replaceText(STYLE_FIELD_TAG, "formal")
         composeRule.onNodeWithText("Save").performClick()
 
         // Step 6
@@ -118,10 +118,10 @@ class EditItemTest {
     fun emptyField_cantBeSaved() {
         openEditDialog()
 
-        composeRule.onNodeWithTag(NAME_FIELD).performTextClearance()
+        composeRule.onNodeWithTag(NAME_FIELD_TAG).performTextClearance()
         composeRule.onNodeWithText("Save").assertIsNotEnabled()
-        composeRule.onNodeWithTag(NAME_FIELD).performTextInput(EDITED_NAME)
-        composeRule.onNodeWithTag(STYLE_FIELD).performTextClearance()
+        composeRule.onNodeWithTag(NAME_FIELD_TAG).performTextInput(EDITED_NAME)
+        composeRule.onNodeWithTag(STYLE_FIELD_TAG).performTextClearance()
         composeRule.onNodeWithText("Save").assertIsNotEnabled()
 
         composeRule.onNodeWithText("Cancel").performClick()
@@ -133,7 +133,7 @@ class EditItemTest {
     fun cancelling_leavesTheItemUnchanged() {
         openEditDialog()
 
-        replaceText(NAME_FIELD, EDITED_NAME)
+        replaceText(NAME_FIELD_TAG, EDITED_NAME)
         composeRule.onNodeWithText("Cancel").performClick()
 
         composeRule.waitUntilGone(hasText("Edit item"))
@@ -148,7 +148,7 @@ class EditItemTest {
         // Another device signed in as the tester removes the item while the dialog is open.
         runBlocking { tester.closet.deleteItem(item.id) }
 
-        replaceText(NAME_FIELD, EDITED_NAME)
+        replaceText(NAME_FIELD_TAG, EDITED_NAME)
         composeRule.onNodeWithText("Save").performClick()
 
         composeRule.waitForText(ITEM_REMOVED)
@@ -162,9 +162,8 @@ class EditItemTest {
         const val EDITED_NAME = "E2E Edited Trousers"
         const val ITEM_REMOVED = "This item was removed and can no longer be edited."
 
-        // Test tags of the edit dialog's fields.
-        const val NAME_FIELD = "edit-name"
-        const val COLOR_FIELD = "edit-color"
-        const val STYLE_FIELD = "edit-style"
+        const val NAME_FIELD_TAG = "edit-name"
+        const val COLOR_FIELD_TAG = "edit-color"
+        const val STYLE_FIELD_TAG = "edit-style"
     }
 }

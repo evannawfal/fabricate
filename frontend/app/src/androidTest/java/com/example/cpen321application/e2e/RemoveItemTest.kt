@@ -3,16 +3,13 @@ package com.example.cpen321application.e2e
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.cpen321application.MainActivity
@@ -95,8 +92,6 @@ class RemoveItemTest {
         composeRule.waitFor(hasTestTag(OUTFIT_CARD_TAG) and hasText(TEST_OUTFIT))
         composeRule.onNode(hasTestTag(OUTFIT_CARD_TAG) and hasText(TEST_OUTFIT)).performClick()
         composeRule.onNodeWithText("Edit outfit").assertIsDisplayed()
-        // The editor lists items by category, tops first, with removed items after the closet's.
-        composeRule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(TEST_ITEM))
         composeRule.onNode(hasTestTag(OUTFIT_ITEM_CHOICE_TAG) and hasText(TEST_ITEM)).assertIsSelected()
         assertTrue(runBlocking { tester.addedOutfits() }.single().items.any { it.id == item.id })
     }

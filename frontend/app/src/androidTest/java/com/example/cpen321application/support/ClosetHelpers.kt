@@ -12,7 +12,6 @@ import androidx.compose.ui.test.performScrollToNode
 import com.example.cpen321application.screens.CLOSET_ITEM_TAG
 import com.example.cpen321application.screens.WASH_BIN_BADGE_TAG
 
-/** A closet card, in the merged tree where the card's name is part of the card's own node. */
 fun closetCard(name: String): SemanticsMatcher = hasTestTag(CLOSET_ITEM_TAG) and hasText(name)
 
 // The wash bin badge's tag is only visible in the unmerged tree, where the card's name is on a child.

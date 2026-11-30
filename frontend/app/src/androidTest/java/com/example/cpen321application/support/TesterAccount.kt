@@ -26,7 +26,7 @@ class TesterAccount {
 
     private val addedItemIds = mutableListOf<String>()
 
-    // The tester's own outfits, which cleanUp leaves alone. Null until setUp has read them.
+    // The tester's own outfits, which cleanUp leaves alone.
     private var outfitIdsBefore: Set<String>? = null
 
     suspend fun setUp() {

@@ -12,7 +12,6 @@ import kotlinx.coroutines.runBlocking
  * leave the device offline for the next one.
  */
 object DeviceNetwork {
-    /** What the app says when a request fails because the device is offline. */
     const val NO_CONNECTION_MESSAGE = "Couldn't reach the server. Check your connection and try again."
 
     private const val TIMEOUT_MS = 30_000L
