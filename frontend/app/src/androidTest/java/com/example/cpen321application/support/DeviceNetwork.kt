@@ -1,8 +1,6 @@
 package com.example.cpen321application.support
 
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import androidx.test.platform.app.InstrumentationRegistry
 import com.example.cpen321application.data.ClothingRepositoryException
 import kotlinx.coroutines.runBlocking
 
@@ -18,8 +16,8 @@ object DeviceNetwork {
     private const val POLL_MS = 500L
 
     fun turnOff(tester: TesterAccount) {
-        shell("svc wifi disable")
-        shell("svc data disable")
+        runShellCommand("svc wifi disable")
+        runShellCommand("svc data disable")
         // Waits until the back-end really is out of reach, or the test would race the switch.
         waitUntil("the device is still online") { !reachesBackEnd(tester) }
     }
@@ -27,16 +25,9 @@ object DeviceNetwork {
     // Wi-Fi comes back first. If mobile data came back with it, the device would connect over data,
     // then switch to Wi-Fi a few seconds later and drop every connection the app had open.
     fun turnOn(tester: TesterAccount) {
-        shell("svc wifi enable")
+        runShellCommand("svc wifi enable")
         waitUntil("the device didn't reconnect to the back-end over Wi-Fi") { reachesBackEnd(tester) }
-        shell("svc data enable")
-    }
-
-    // Reads the command's output to the end, which is how to wait for it to finish.
-    private fun shell(command: String) {
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-            .let(ParcelFileDescriptor::AutoCloseInputStream)
-            .use { it.readBytes() }
+        runShellCommand("svc data enable")
     }
 
     private fun reachesBackEnd(tester: TesterAccount): Boolean = runBlocking {
