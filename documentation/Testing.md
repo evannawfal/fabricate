@@ -18,6 +18,7 @@
 | 2026-11-19 | 2.1.1, 2.5 | Replaced `POST /friends` with the friend request interfaces (`GET` and `POST /friends/requests`, `POST /friends/requests/:id/accept` and `DELETE /friends/requests/:id`) and added the Friend Request DB to the mocked components. `controllers/friends.ts` is now fully covered, so it was removed from the uncovered-branch table. |
 | 2026-11-19 | 4 | The Create Outfits in a Room end-to-end test follows friend requests: User B must already be User A's friend, and failure 1a checks the new message pointing to the Profile screen, then sends User B a friend request to accept. It runs only when User B is User A's only friend. |
 | 2026-11-19 | 2, 4 | Section 2 now describes the tests at `2281762`, the latest `main`, which includes the friend request tests: every test link points at that commit, and the test counts, coverage screenshots and the reasons each file is below 100% were updated from a new run. The garment test scripts and avatar prototype viewer removed in #179 are no longer described. Section 4: the Generate Daily Outfit test no longer says the app has no wash bin. |
+| 2026-11-27 | 4 | Added end-to-end tests for the other five Manage Closet use cases: Browse Items, Edit Items, Remove Items, Add Items in Wash Bin and Remove Items from Wash Bin, so all six are tested. These use cases have no formal specification in Requirements_and_Design.md, so their scenarios are written from section 3.4 and what the app does; each has its scenario-to-test-step table, and the logs of one run of all five. The tests share helpers (`androidTest/.../support/`) that add their clothes and outfits through the back-end before opening the app, and turn the emulator's network off and on for the failures without a connection. |
 
 ---
 
@@ -329,6 +330,17 @@ The test opens the app's main screen, signed in as the tester, and talks to the 
 
 The test finds item cards, their photos and the loading indicator by the test tags `closet_item`, `closet_item_image` and `upload_progress`.
 
+The other five Manage Closet use cases are tested by [`BrowseClosetTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/BrowseClosetTest.kt), [`EditItemTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/EditItemTest.kt), [`RemoveItemTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/RemoveItemTest.kt), [`AddToWashBinTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/AddToWashBinTest.kt) and [`RemoveFromWashBinTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/RemoveFromWashBinTest.kt) in the same folder, run by the same script, against the deployed back-end. These use cases are minor, so they have no formal specification in Requirements_and_Design.md; their scenarios in 4.2 are written from their description in section 3.4 and what the app does. The tests share the helpers in [`androidTest/.../support/`](https://github.com/evannawfal/fabricate/tree/main/frontend/app/src/androidTest/java/com/example/cpen321application/support), which is outside the `e2e` folder so the script doesn't run it as a test. Each scenario is its own test:
+
+- Before each test, it adds the clothes it needs to the tester's closet through the back-end: `shirt.jpg` is uploaded as the front and back photos, then the item is renamed and recategorized, for example to "E2E Browse Tee" (a top) and "E2E Browse Jeans" (a bottom). Only then does it open the app, so the closet the app loads has them as its newest items.
+- `RemoveItemTest` also saves an outfit of its two items, "E2E Remove Outfit", and `RemoveFromWashBinTest` moves its two items to the wash bin, both through the back-end.
+- For the failures where an item was removed on the tester's other device, the test removes it through the back-end (`DELETE /clothing/:id`) while its details are open in the app.
+- For the failures without a connection, the test turns off the emulator's Wi-Fi and mobile data and waits until the back-end can't be reached. When it turns them back on, Wi-Fi comes back first: if mobile data came back with it, the emulator would connect over mobile data and then switch to Wi-Fi a few seconds later, dropping the app's connections.
+- After each test, it turns the network back on if it was off, and deletes the clothes and outfits it added. The tester's own clothes and outfits are never changed.
+- Two failures need the tester's closet to be in a certain state, and are skipped otherwise: Browse Items 4a needs a category the closet has no items in, and Remove Items from Wash Bin 2a needs a category with nothing in the wash bin. A new account, like the TAs' testing accounts, has both.
+
+The tests find closet cards and their wash bin badges by the test tags `closet_item` and `wash_bin_badge`, the edit dialog's fields by `edit-name`, `edit-color` and `edit-style`, and saved outfits and their items by `outfit_card` and `outfit_item_choice`.
+
 The Generate Daily Outfit use case is tested by [`GenerateOutfitTest.kt`](https://github.com/evannawfal/fabricate/blob/228176263ed8193debda2535b0ea3dec812cf229/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/GenerateOutfitTest.kt) in the same folder, run by the same script. It also runs against the deployed back-end, with its real outfit generator (Claude) and weather service. Each scenario is its own test:
 
 - Before each test, it grants the app approximate location access and gives the emulator a fixed location (UBC) through a test GPS provider, since the emulator has no location of its own and the weather is looked up for it.
@@ -413,6 +425,197 @@ The test finds the rooms screens' elements by the test tags `create_room`, `room
       choosingAClothingPhoto_addsTheItemFirstWithItsDetectedDetails     PASSED (8.88 s)
       closingThePhotoPicker_leavesTheClosetUnchanged                    PASSED (5.88 s)
     ```
+
+- **Use Case: Browse Items**
+
+  **Main success scenario**
+  1. The user opens the Closet tab.
+  2. The app shows the user's clothing items, newest first, with a category filter (All, Tops, Bottoms, Outerwear, Dresses, Shoes and Accessories).
+  3. The user selects a category.
+  4. The app shows only the items of that category. Selecting "All" shows every item again.
+
+  **Failure scenarios**
+  - 2a. The closet can't be loaded (no network, or the server is unavailable).
+    - 2a1. The app shows "Couldn't load your closet" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and a "Try again" button.
+    - 2a2. The user taps "Try again" and the app repeats step 2.
+  - 4a. The user has no items in the selected category.
+    - 4a1. The app shows "No (category) yet" and "Try another category."
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens the Closet tab. | `closet_showsNewestItemsFirstAndFiltersThemByCategory`: add "E2E Browse Tee" (a top), then "E2E Browse Jeans" (a bottom), to the tester's closet.<br>Open the app, wait for the text "My Closet", and click "Closet" in the bottom navigation bar. |
+    | 2. The app shows the user's clothing items, newest first, with a category filter (All, Tops, Bottoms, Outerwear, Dresses, Shoes and Accessories). | Wait up to 10 seconds for a card (tagged `closet_item`) named "E2E Browse Jeans".<br>Check that the first two cards are "E2E Browse Jeans" and "E2E Browse Tee".<br>Check that the filters "All", "Tops" and "Bottoms" are displayed. |
+    | 3. The user selects a category. | Click "Tops". |
+    | 4. The app shows only the items of that category. Selecting "All" shows every item again. | Check that the first card is "E2E Browse Tee" and that no card is "E2E Browse Jeans".<br>Click "Bottoms", and check that the first card is "E2E Browse Jeans" and that no card is "E2E Browse Tee".<br>Click "All", and check that the first two cards are "E2E Browse Jeans" and "E2E Browse Tee" again. |
+    | 2a. The closet can't be loaded (no network, or the server is unavailable). | `closetThatCantLoad_canBeLoadedAgainOnceOnline`: add the same two items, then turn off the emulator's Wi-Fi and mobile data and wait until the back-end can't be reached.<br>Do step 1. |
+    | 2a1. The app shows "Couldn't load your closet" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and a "Try again" button. | Wait up to 10 seconds for the text "Couldn't load your closet", and check that "Couldn't reach the server. Check your connection and try again." is displayed. |
+    | 2a2. The user taps "Try again" and the app repeats step 2. | Turn the Wi-Fi and mobile data back on, and wait until the back-end can be reached.<br>Click "Try again".<br>Wait up to 10 seconds for the card "E2E Browse Jeans", and check that the first two cards are "E2E Browse Jeans" and "E2E Browse Tee". |
+    | 4a. The user has no items in the selected category. | `categoryWithNoItems_saysSoAndSuggestsAnother`: add the same two items, then find a category with no items in the tester's closet (the test is skipped if there is none).<br>Do steps 1 and 2, then scroll the filter to that category and click it. |
+    | 4a1. The app shows "No (category) yet" and "Try another category." | Check that "No (category) yet" (for example "No shoes yet") and "Try another category." are displayed, and that there are no cards. |
+
+  - **Test Logs:** see the [Manage Closet test logs](#manage-closet-test-logs) after Remove Items from Wash Bin.
+
+- **Use Case: Edit Items**
+
+  **Main success scenario**
+  1. The user opens an item in their closet.
+  2. The app shows the item's details: its photos, type, colour and style.
+  3. The user taps "Edit details".
+  4. The app shows the item's name, type, colour and style in a dialog.
+  5. The user changes them and taps "Save".
+  6. The app shows the new details, on the item's details and on its card in the closet.
+
+  **Failure scenarios**
+  - 5a. The user leaves the name, colour or style empty.
+    - 5a1. The app disables "Save" until every field is filled in.
+  - 5b. The user taps "Cancel".
+    - 5b1. The dialog closes and the item is unchanged.
+  - 6a. The item was removed in the meantime, for example on the user's other device.
+    - 6a1. The dialog stays open with the message "This item was removed and can no longer be edited."
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens an item in their closet. | Each test adds "E2E Edit Tee" (a black, casual top) to the tester's closet.<br>Open the app, wait for the card (tagged `closet_item`) named "E2E Edit Tee", and click it. |
+    | 2. The app shows the item's details: its photos, type, colour and style. | Check that "E2E Edit Tee", "Tops", "Black" and "Casual" are displayed. |
+    | 3. The user taps "Edit details". | Scroll to the button labelled "Edit details" and click it. |
+    | 4. The app shows the item's name, type, colour and style in a dialog. | Check that the text "Edit item" is displayed, that the fields tagged `edit-name`, `edit-color` and `edit-style` show "E2E Edit Tee", "black" and "casual", and that the button labelled "Save" is enabled. |
+    | 5. The user changes them and taps "Save". | `savingNewDetails_showsThemOnTheItemAndInTheCloset`: replace the name with "E2E Edited Trousers", click "Bottoms", replace the colour with "navy" and the style with "formal", and click "Save". |
+    | 6. The app shows the new details, on the item's details and on its card in the closet. | Wait for the dialog to close.<br>Check that "E2E Edited Trousers", "Bottoms", "Navy" and "Formal" are displayed.<br>Check that the back-end has the item with that name, the category "bottom", the colour "navy" and the style "formal".<br>Click "Back", and check that the card "E2E Edited Trousers" is displayed. |
+    | 5a. The user leaves the name, colour or style empty. | `emptyField_cantBeSaved`: clear the name field. |
+    | 5a1. The app disables "Save" until every field is filled in. | Check that "Save" is disabled.<br>Type "E2E Edited Trousers" in the name field and clear the style field, and check that "Save" is still disabled.<br>Click "Cancel", and check that the back-end still has the item's old name. |
+    | 5b. The user taps "Cancel". | `cancelling_leavesTheItemUnchanged`: replace the name with "E2E Edited Trousers", and click "Cancel". |
+    | 5b1. The dialog closes and the item is unchanged. | Wait for the dialog to close.<br>Check that "E2E Edit Tee", "Tops", "Black" and "Casual" are still displayed, and that the back-end still has the item's old name. |
+    | 6a. The item was removed in the meantime, for example on the user's other device. | `itemRemovedOnAnotherDevice_cantBeSaved`: after step 4, remove the item through the back-end, as the tester's other device would.<br>Replace the name with "E2E Edited Trousers", and click "Save". |
+    | 6a1. The dialog stays open with the message "This item was removed and can no longer be edited." | Wait up to 10 seconds for the text "This item was removed and can no longer be edited.", and check that "Edit item" is still displayed.<br>Click "Cancel" and wait for the dialog to close. |
+
+  - **Test Logs:** see the [Manage Closet test logs](#manage-closet-test-logs) after Remove Items from Wash Bin.
+
+- **Use Case: Remove Items**
+
+  **Main success scenario**
+  1. The user opens an item in their closet.
+  2. The user taps "Delete item".
+  3. The app asks "Delete (item's name)?", explaining "It will be removed from your closet."
+  4. The user taps "Delete".
+  5. The app returns to the closet, without the item. Saved outfits that used the item still show it.
+
+  **Failure scenarios**
+  - 4a. The user taps "Cancel".
+    - 4a1. The item stays in the closet.
+  - 5a. The item was already removed, for example on the user's other device.
+    - 5a1. The app shows "Couldn't delete item" with the message "This item is no longer in your closet."
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens an item in their closet. | Each test adds "E2E Remove Tee" (a top) and "E2E Remove Jeans" (a bottom) to the tester's closet, and saves an outfit "E2E Remove Outfit" of the two.<br>Open the app, wait for the card (tagged `closet_item`) named "E2E Remove Tee", and click it. |
+    | 2. The user taps "Delete item". | Scroll to the button labelled "Delete item" and click it. |
+    | 3. The app asks "Delete (item's name)?", explaining "It will be removed from your closet." | Check that "Delete E2E Remove Tee?" and "It will be removed from your closet." are displayed. |
+    | 4. The user taps "Delete". | `deletingAnItem_removesItFromTheClosetButNotFromSavedOutfits`: click "Delete". |
+    | 5. The app returns to the closet, without the item. Saved outfits that used the item still show it. | Wait for the details to close.<br>Check that the button labelled "Add clothing" is displayed and that no card is "E2E Remove Tee".<br>Wait for the back-end's closet to no longer have the item.<br>Click "Outfits" in the bottom navigation bar, wait for the outfit card (tagged `outfit_card`) "E2E Remove Outfit", and click it.<br>Check that "Edit outfit" is displayed, and that "E2E Remove Tee" (tagged `outfit_item_choice`) is listed and selected.<br>Check that the back-end's outfit still has the item. |
+    | 4a. The user taps "Cancel". | `cancelling_keepsTheItem`: click "Cancel". |
+    | 4a1. The item stays in the closet. | Wait for the dialog to close, and check that the item's details ("E2E Remove Tee") are still displayed.<br>Check that the back-end's closet still has the item.<br>Click "Back", and check that the card "E2E Remove Tee" is displayed. |
+    | 5a. The item was already removed, for example on the user's other device. | `itemAlreadyRemovedOnAnotherDevice_showsWhyItCantBeDeleted`: after step 3, remove the item through the back-end, as the tester's other device would.<br>Click "Delete". |
+    | 5a1. The app shows "Couldn't delete item" with the message "This item is no longer in your closet." | Wait up to 10 seconds for the text "Couldn't delete item", and check that "This item is no longer in your closet." is displayed.<br>Click "OK", and check that the back-end's closet doesn't have the item. |
+
+  - **Test Logs:** see the [Manage Closet test logs](#manage-closet-test-logs) after Remove Items from Wash Bin.
+
+- **Use Case: Add Items in Wash Bin**
+
+  **Main success scenario**
+  1. The user opens the Closet tab.
+  2. The user opens a clean item, or taps "Select" and selects several items.
+  3. The user taps "Move to wash bin".
+  4. The app moves the items to the wash bin, which leaves them out of generated outfits. An item's details show "In the wash bin" and "Left out of generated outfits until it's clean."
+  5. In the closet, the cards of those items show the wash bin badge, and the "Wash bin" filter shows how many items are in the wash bin.
+
+  **Failure scenarios**
+  - 3a. The items can't be updated (no network, or the server is unavailable).
+    - 3a1. The app shows "Couldn't move (number) item(s) to the wash bin" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and the items stay clean.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens the Closet tab. | Each test adds "E2E Wash Tee" (a top) and "E2E Wash Jeans" (a bottom) to the tester's closet. Both are clean.<br>Open the app and wait for the card (tagged `closet_item`) named "E2E Wash Jeans". |
+    | 2. The user opens a clean item, or taps "Select" and selects several items. | `movingAnItemToTheWashBin_marksItAndLeavesItOutOfOutfits`: click the card "E2E Wash Tee", and check that "Clean" is displayed.<br><br>`movingSelectedItemsToTheWashBin_marksThemAll`: click "Select", and check that "Tap items to select" is displayed. Click the cards "E2E Wash Tee" and "E2E Wash Jeans", and check that "2 selected" is displayed. |
+    | 3. The user taps "Move to wash bin". | Click "Move to wash bin" (scrolling to it on the item's details). |
+    | 4. The app moves the items to the wash bin, which leaves them out of generated outfits. An item's details show "In the wash bin" and "Left out of generated outfits until it's clean." | `movingAnItemToTheWashBin_marksItAndLeavesItOutOfOutfits`: wait for the button labelled "Mark clean", and check that "In the wash bin" and "Left out of generated outfits until it's clean." are displayed.<br>Check that the back-end has the item as not clean.<br><br>`movingSelectedItemsToTheWashBin_marksThemAll`: wait for the selection to end ("Select" is displayed again), and check that the back-end has both items as not clean. |
+    | 5. In the closet, the cards of those items show the wash bin badge, and the "Wash bin" filter shows how many items are in the wash bin. | Click "Back" (single item only).<br>Wait for the card of each moved item to show the badge tagged `wash_bin_badge`; in the single-item test, check that "E2E Wash Jeans" has no badge.<br>Check that the filter shows "Wash bin (n)", where n is the number of items the back-end has as not clean. |
+    | 3a. The items can't be updated (no network, or the server is unavailable). | `noConnection_leavesTheItemClean`: do step 1, click the card "E2E Wash Tee", then turn off the emulator's Wi-Fi and mobile data and wait until the back-end can't be reached.<br>Scroll to "Move to wash bin" and click it. |
+    | 3a1. The app shows "Couldn't move (number) item(s) to the wash bin" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and the items stay clean. | Wait up to 10 seconds for the text "Couldn't move 1 item to the wash bin", and check that "Couldn't reach the server. Check your connection and try again." is displayed.<br>Click "OK", and check that "Clean" and "Move to wash bin" are still displayed.<br>Turn the Wi-Fi and mobile data back on, and check that the back-end still has the item as clean. |
+
+  - **Test Logs:** see the [Manage Closet test logs](#manage-closet-test-logs) after Remove Items from Wash Bin.
+
+- **Use Case: Remove Items from Wash Bin**
+
+  **Main success scenario**
+  1. The user opens the Closet tab and taps the "Wash bin" filter.
+  2. The app shows only the items in the wash bin, each with the wash bin badge.
+  3. The user opens an item, or taps "Select" and selects several items.
+  4. The user taps "Mark clean".
+  5. The items are clean again and leave the wash bin. An item's details show "Clean".
+
+  **Failure scenarios**
+  - 2a. The wash bin has no items, or none of the selected category.
+    - 2a1. The app shows "Your wash bin is empty" (or "No (category) in the wash bin") with "Clothes in the wash bin are left out of generated outfits."
+  - 4a. The items can't be updated (no network, or the server is unavailable).
+    - 4a1. The app shows "Couldn't mark (number) item(s) clean" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and the items stay in the wash bin.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens the Closet tab and taps the "Wash bin" filter. | Each test adds "E2E Wash Bin Tee" (a top) and "E2E Wash Bin Jeans" (a bottom) to the tester's closet, and moves both to the wash bin through the back-end.<br>Open the app, wait for the card (tagged `closet_item`) named "E2E Wash Bin Jeans", and click the filter labelled "Wash bin (n)". |
+    | 2. The app shows only the items in the wash bin, each with the wash bin badge. | Wait for the card "E2E Wash Bin Tee", and check that every card shown has the badge tagged `wash_bin_badge`. |
+    | 3. The user opens an item, or taps "Select" and selects several items. | `markingAnItemClean_takesItOutOfTheWashBin`: click the card "E2E Wash Bin Tee", and check that "In the wash bin" is displayed.<br><br>`markingSelectedItemsClean_takesThemAllOutOfTheWashBin`: click "Select", click the cards "E2E Wash Bin Tee" and "E2E Wash Bin Jeans", and check that "2 selected" is displayed. |
+    | 4. The user taps "Mark clean". | Click "Mark clean" (scrolling to it on the item's details). |
+    | 5. The items are clean again and leave the wash bin. An item's details show "Clean". | `markingAnItemClean_takesItOutOfTheWashBin`: wait for the button labelled "Move to wash bin", and check that "Clean" is displayed and that the back-end has the item as clean.<br>Click "Back", wait for the card "E2E Wash Bin Tee" to leave the wash bin, and check that the card "E2E Wash Bin Jeans" is still displayed.<br><br>`markingSelectedItemsClean_takesThemAllOutOfTheWashBin`: wait for both cards to leave the wash bin, and check that the back-end has both items as clean. |
+    | 2a. The wash bin has no items, or none of the selected category. | `noItemsOfACategoryInTheWashBin_saysSo`: find a category with nothing in the tester's wash bin (the test is skipped if there is none; the test's own items are a top and a bottom, so there almost always is one).<br>Do steps 1 and 2, then scroll the filter to that category and click it. |
+    | 2a1. The app shows "Your wash bin is empty" (or "No (category) in the wash bin") with "Clothes in the wash bin are left out of generated outfits." | Check that "No (category) in the wash bin" (for example "No outerwear in the wash bin") and "Clothes in the wash bin are left out of generated outfits." are displayed, and that there are no cards. |
+    | 4a. The items can't be updated (no network, or the server is unavailable). | `noConnection_leavesTheItemInTheWashBin`: do steps 1 and 2, click the card "E2E Wash Bin Tee", then turn off the emulator's Wi-Fi and mobile data and wait until the back-end can't be reached.<br>Scroll to "Mark clean" and click it. |
+    | 4a1. The app shows "Couldn't mark (number) item(s) clean" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and the items stay in the wash bin. | Wait up to 10 seconds for the text "Couldn't mark 1 item clean", and check that "Couldn't reach the server. Check your connection and try again." is displayed.<br>Click "OK", and check that "In the wash bin" is still displayed.<br>Turn the Wi-Fi and mobile data back on, and check that the back-end still has the item as not clean. |
+
+  - <a id="manage-closet-test-logs"></a>**Test Logs** (Browse Items, Edit Items, Remove Items, Add Items in Wash Bin and Remove Items from Wash Bin):
+    ```
+    > Task :app:connectedDebugAndroidTest
+    Starting 17 tests on Pixel_9(AVD) - 16
+    com.example.cpen321application.e2e.BrowseClosetTest > categoryWithNoItems_saysSoAndSuggestsAnother[Pixel_9(AVD) - 16] SKIPPED
+    Pixel_9(AVD) - 16 Tests 3/17 completed. (1 skipped) (0 failed)
+    ...
+    Pixel_9(AVD) - 16 Tests 17/17 completed. (1 skipped) (0 failed)
+    BUILD SUCCESSFUL in 3m 43s
+
+    Pixel 9 emulator, API 36, deployed back-end:
+    com.example.cpen321application.e2e.BrowseClosetTest
+      closet_showsNewestItemsFirstAndFiltersThemByCategory              PASSED (13.98 s)
+      closetThatCantLoad_canBeLoadedAgainOnceOnline                     PASSED (15.49 s)
+      categoryWithNoItems_saysSoAndSuggestsAnother                      SKIPPED (3.59 s)
+    com.example.cpen321application.e2e.EditItemTest
+      savingNewDetails_showsThemOnTheItemAndInTheCloset                 PASSED (12.39 s)
+      emptyField_cantBeSaved                                            PASSED (29.56 s)
+      cancelling_leavesTheItemUnchanged                                 PASSED (9.09 s)
+      itemRemovedOnAnotherDevice_cantBeSaved                            PASSED (8.20 s)
+    com.example.cpen321application.e2e.RemoveItemTest
+      deletingAnItem_removesItFromTheClosetButNotFromSavedOutfits       PASSED (11.71 s)
+      cancelling_keepsTheItem                                           PASSED (8.24 s)
+      itemAlreadyRemovedOnAnotherDevice_showsWhyItCantBeDeleted         PASSED (9.78 s)
+    com.example.cpen321application.e2e.AddToWashBinTest
+      movingAnItemToTheWashBin_marksItAndLeavesItOutOfOutfits           PASSED (8.78 s)
+      movingSelectedItemsToTheWashBin_marksThemAll                      PASSED (9.75 s)
+      noConnection_leavesTheItemClean                                   PASSED (16.64 s)
+    com.example.cpen321application.e2e.RemoveFromWashBinTest
+      markingAnItemClean_takesItOutOfTheWashBin                         PASSED (8.91 s)
+      markingSelectedItemsClean_takesThemAllOutOfTheWashBin             PASSED (8.68 s)
+      noItemsOfACategoryInTheWashBin_saysSo                             PASSED (7.65 s)
+      noConnection_leavesTheItemInTheWashBin                            PASSED (14.25 s)
+    ```
+    `categoryWithNoItems_saysSoAndSuggestsAnother` was skipped because the account we ran it with has items in every category; on a new account it runs.
 
 - **Use Case: Generate Daily Outfit**
 
