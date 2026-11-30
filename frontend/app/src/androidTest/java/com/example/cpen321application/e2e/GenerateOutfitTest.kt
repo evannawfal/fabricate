@@ -116,8 +116,7 @@ class GenerateOutfitTest {
         generateFor(OutfitOccasion.Casual)
         val name = awaitGeneratedOutfit(OutfitOccasion.Casual)
 
-        // Step 6: saving keeps the outfit, and the list shows it first. A long outfit pushes Save
-        // below the screen.
+        // Step 6: saving keeps the outfit, and the list shows it first. A long outfit pushes Save off screen.
         composeRule.onNodeWithTag(SAVE_GENERATED_OUTFIT_TAG).performScrollTo().performClick()
         composeRule.waitUntil(UI_TIMEOUT_MS) {
             composeRule.onAllNodesWithTag(GENERATED_OUTFIT_NAME_TAG).fetchSemanticsNodes().isEmpty()

@@ -677,6 +677,10 @@ The test finds the rooms screens' elements by the test tags `create_room`, `room
   **Failure scenarios**
   - 3a. The outfit has no name or no items.
     - 3a1. "Save outfit" stays disabled, with "Give the outfit a name and pick at least one item."
+  - 3b. The user has picked as many items of a category as an outfit can have (2 tops, 1 bottom, 1 outerwear piece, 1 dress, 1 pair of shoes or 3 accessories).
+    - 3b1. The app shows the count, for example "1 of 1", and "An outfit can have at most 1 bottom. Deselect one to pick another.", and the category's other items can't be picked until one is deselected.
+  - 3c. Another of the user's outfits has exactly the same items.
+    - 3c1. "Save outfit" stays disabled, with "You already have an outfit with these items: “(outfit's name)”."
   - 4a. The outfit can't be saved (no network, or the server is unavailable).
     - 4a1. The app shows the reason under the outfit's items, for example "Couldn't reach the server. Check your connection and try again.", and keeps the outfit open, so the user can tap "Save outfit" again.
 
@@ -691,6 +695,10 @@ The test finds the rooms screens' elements by the test tags `create_room`, `room
     | 5. The app shows the outfit list, with the new outfit first. | `buildingAnOutfit_savesItFirstInTheList`: wait for "New outfit" to close, and check that the first outfit card (tagged `outfit_card`) shows "E2E Saved Outfit".<br>Check that the back-end has exactly one new outfit, named "E2E Saved Outfit", with the two items.<br><br>`savingAGeneratedOutfit_savesItFirstInTheList`: wait for the generated outfit to close, and check that the first outfit card shows its name.<br>Check that the back-end has exactly one new outfit, with that name and the items the generated outfit showed. |
     | 3a. The outfit has no name or no items. | `outfitWithoutANameOrItems_cantBeSaved`: do steps 1 and 2, type "E2E Saved Outfit" in the name field and check that the save button is still disabled.<br>Click "E2E Save Tee" and check that the button is enabled, then clear the name field. |
     | 3a1. "Save outfit" stays disabled, with "Give the outfit a name and pick at least one item." | Check that the save button is disabled and that "Give the outfit a name and pick at least one item." is displayed.<br>Click "Back", check that "My Outfits" is displayed, and that the back-end has no new outfit. |
+    | 3b. The user has picked as many items of a category as an outfit can have (2 tops, 1 bottom, 1 outerwear piece, 1 dress, 1 pair of shoes or 3 accessories). | `fullCategory_cantTakeAnotherItem`: also add "E2E Save Shorts" (a bottom) to the tester's closet, then do steps 1 and 2.<br>Click "E2E Save Jeans" and check that it is selected. |
+    | 3b1. The app shows the count, for example "1 of 1", and "An outfit can have at most 1 bottom. Deselect one to pick another.", and the category's other items can't be picked until one is deselected. | Check that the message tagged `outfit_limit_bottom` shows "An outfit can have at most 1 bottom. Deselect one to pick another.", and that "E2E Save Shorts" is disabled.<br>Click "E2E Save Jeans" again to deselect it, and check that "E2E Save Shorts" is enabled. |
+    | 3c. Another of the user's outfits has exactly the same items. | `sameItemsAsAnotherOutfit_cantBeSavedAgain`: also save an outfit "E2E Existing Outfit" of "E2E Save Tee" and "E2E Save Jeans" through the back-end, then do steps 1-3. |
+    | 3c1. "Save outfit" stays disabled, with "You already have an outfit with these items: “(outfit's name)”." | Check that the save button is disabled and that "You already have an outfit with these items: “E2E Existing Outfit”." is displayed.<br>Check that the back-end has no outfit other than "E2E Existing Outfit". |
     | 4a. The outfit can't be saved (no network, or the server is unavailable). | `noConnection_keepsTheOutfitToSaveAgain`: do steps 1-3, then turn off the emulator's Wi-Fi and mobile data and wait until the back-end can't be reached.<br>Click the save button. |
     | 4a1. The app shows the reason under the outfit's items, for example "Couldn't reach the server. Check your connection and try again.", and keeps the outfit open, so the user can tap "Save outfit" again. | Wait up to 10 seconds for "Couldn't reach the server. Check your connection and try again.", and check that "New outfit" and the name "E2E Saved Outfit" are still displayed.<br>Turn the Wi-Fi and mobile data back on, and click the save button again.<br>Check step 5 as in `buildingAnOutfit_savesItFirstInTheList`. |
 
@@ -717,6 +725,8 @@ The test finds the rooms screens' elements by the test tags `create_room`, `room
   - 5c. The user taps "Cancel" instead of "Delete".
     - 5c1. The outfit stays open, and stays in the list.
 
+  Changes to an outfit's items follow the same category limits and duplicate check as a new outfit, in the same editor; those failures are tested under Save Outfits (3b and 3c).
+
   - **Expected Behaviors:**
 
     | **Scenario Steps** | **Test Case Steps** |
@@ -740,30 +750,32 @@ The test finds the rooms screens' elements by the test tags `create_room`, `room
   - <a id="create-outfit-test-logs"></a>**Test Logs** (Generate Daily Outfit, Save Outfits and Browse Past Outfits):
     ```
     > Task :app:connectedDebugAndroidTest
-    Starting 13 tests on Pixel_9(AVD) - 16
-    Pixel_9(AVD) - 16 Tests 1/13 completed. (0 skipped) (0 failed)
+    Starting 15 tests on Pixel_9(AVD) - 16
+    Pixel_9(AVD) - 16 Tests 1/15 completed. (0 skipped) (0 failed)
     ...
-    Pixel_9(AVD) - 16 Tests 12/13 completed. (0 skipped) (0 failed)
-    Finished 13 tests on Pixel_9(AVD) - 16
-    BUILD SUCCESSFUL in 3m 56s
+    Pixel_9(AVD) - 16 Tests 14/15 completed. (0 skipped) (0 failed)
+    Finished 15 tests on Pixel_9(AVD) - 16
+    BUILD SUCCESSFUL in 4m
 
     Pixel 9 emulator, API 36, deployed back-end:
     com.example.cpen321application.e2e.GenerateOutfitTest
-      generatingAnOutfit_showsItWithTheWeatherAndSavesIt                PASSED (18.41 s)
-      regenerating_showsAnotherOutfitWithoutSavingTheFirst              PASSED (14.20 s)
-      noCleanBottom_showsWhatIsMissing                                  PASSED (11.33 s)
+      generatingAnOutfit_showsItWithTheWeatherAndSavesIt              PASSED (11.19 s)
+      regenerating_showsAnotherOutfitWithoutSavingTheFirst            PASSED (13.89 s)
+      noCleanBottom_showsWhatIsMissing                                PASSED (10.32 s)
     com.example.cpen321application.e2e.SaveOutfitTest
-      buildingAnOutfit_savesItFirstInTheList                            PASSED (13.68 s)
-      savingAGeneratedOutfit_savesItFirstInTheList                      PASSED (22.61 s)
-      outfitWithoutANameOrItems_cantBeSaved                             PASSED (26.27 s)
-      noConnection_keepsTheOutfitToSaveAgain                            PASSED (22.72 s)
+      buildingAnOutfit_savesItFirstInTheList                          PASSED (10.80 s)
+      savingAGeneratedOutfit_savesItFirstInTheList                    PASSED (16.95 s)
+      outfitWithoutANameOrItems_cantBeSaved                           PASSED (13.21 s)
+      fullCategory_cantTakeAnotherItem                                PASSED (17.70 s)
+      sameItemsAsAnotherOutfit_cantBeSavedAgain                       PASSED (13.17 s)
+      noConnection_keepsTheOutfitToSaveAgain                          PASSED (21.05 s)
     com.example.cpen321application.e2e.BrowseOutfitsTest
-      editingAnOutfit_savesItsNewNameAndItems                           PASSED (13.00 s)
-      deletingAnOutfit_keepsItsClothesInTheCloset                       PASSED (14.82 s)
-      outfitsThatCantLoad_canBeLoadedAgainOnceOnline                    PASSED (18.55 s)
-      outfitWithoutANameOrItems_cantBeSaved                             PASSED (15.48 s)
-      outfitDeletedOnAnotherDevice_cantBeSaved                          PASSED (10.92 s)
-      cancellingTheDelete_keepsTheOutfit                                PASSED (11.62 s)
+      editingAnOutfit_savesItsNewNameAndItems                         PASSED (10.76 s)
+      deletingAnOutfit_keepsItsClothesInTheCloset                     PASSED (13.90 s)
+      outfitsThatCantLoad_canBeLoadedAgainOnceOnline                  PASSED (17.63 s)
+      outfitWithoutANameOrItems_cantBeSaved                           PASSED (12.17 s)
+      outfitDeletedOnAnotherDevice_cantBeSaved                        PASSED (10.58 s)
+      cancellingTheDelete_keepsTheOutfit                              PASSED (10.77 s)
     ```
 
 - **Use Case: Create Outfits in a Room**

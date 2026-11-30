@@ -34,6 +34,7 @@ import com.example.cpen321application.screens.OUTFIT_ITEM_CHOICE_TAG
 import com.example.cpen321application.screens.OUTFIT_NAME_FIELD_TAG
 import com.example.cpen321application.screens.SAVE_GENERATED_OUTFIT_TAG
 import com.example.cpen321application.screens.SAVE_OUTFIT_BUTTON_TAG
+import com.example.cpen321application.screens.categoryLimitTag
 import com.example.cpen321application.screens.occasionOptionTag
 import com.example.cpen321application.support.DeviceNetwork
 import com.example.cpen321application.support.EmulatorLocation
@@ -101,6 +102,8 @@ class SaveOutfitTest {
         composeRule.onNodeWithText(ClothingCategory.Top.label).assertIsDisplayed()
         composeRule.onNodeWithTag(SAVE_OUTFIT_BUTTON_TAG).assertIsNotEnabled()
         composeRule.onNodeWithText(CANT_SAVE_HINT).performScrollTo().assertIsDisplayed()
+        // Scrolling back up to an item from here stops with it under the top bar, out of reach.
+        composeRule.onNodeWithTag(OUTFIT_NAME_FIELD_TAG).performScrollTo()
     }
 
     // The test's clothes are the newest, so they're first in their category's row.
@@ -181,6 +184,34 @@ class SaveOutfitTest {
         assertEquals(emptyList<Outfit>(), savedOutfits())
     }
 
+    // Failure 3b
+    @Test
+    fun fullCategory_cantTakeAnotherItem() {
+        runBlocking { tester.addItem(OTHER_BOTTOM, ClothingCategory.Bottom) }
+        openNewOutfit()
+
+        pickItem(TEST_BOTTOM)
+        composeRule.onNodeWithTag(categoryLimitTag(ClothingCategory.Bottom)).performScrollTo()
+            .assert(hasText(BOTTOM_LIMIT_MESSAGE))
+        composeRule.onNode(hasTestTag(OUTFIT_ITEM_CHOICE_TAG) and hasText(OTHER_BOTTOM)).assertIsNotEnabled()
+
+        composeRule.onNode(hasTestTag(OUTFIT_ITEM_CHOICE_TAG) and hasText(TEST_BOTTOM)).performClick()
+        composeRule.onNode(hasTestTag(OUTFIT_ITEM_CHOICE_TAG) and hasText(OTHER_BOTTOM)).assertIsEnabled()
+    }
+
+    // Failure 3c
+    @Test
+    fun sameItemsAsAnotherOutfit_cantBeSavedAgain() {
+        val existing = runBlocking { tester.addOutfit(EXISTING_OUTFIT, listOf(top, bottom)) }
+        openNewOutfit()
+        nameAndPickItems()
+
+        composeRule.onNodeWithTag(SAVE_OUTFIT_BUTTON_TAG).performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText("You already have an outfit with these items: “$EXISTING_OUTFIT”.")
+            .performScrollTo().assertIsDisplayed()
+        assertEquals(listOf(existing.id), savedOutfits().map { it.id })
+    }
+
     // Failure 4a
     @Test
     fun noConnection_keepsTheOutfitToSaveAgain() {
@@ -206,7 +237,10 @@ class SaveOutfitTest {
         const val TEST_TOP = "E2E Save Tee"
         const val TEST_BOTTOM = "E2E Save Jeans"
         const val OUTFIT_NAME = "E2E Saved Outfit"
+        const val OTHER_BOTTOM = "E2E Save Shorts"
+        const val EXISTING_OUTFIT = "E2E Existing Outfit"
         const val CANT_SAVE_HINT = "Give the outfit a name and pick at least one item."
+        const val BOTTOM_LIMIT_MESSAGE = "An outfit can have at most 1 bottom. Deselect one to pick another."
 
         // The back-end can spend over 90 s on generation: Claude's timeout, retried twice.
         const val GENERATE_TIMEOUT_MS = 120_000L
