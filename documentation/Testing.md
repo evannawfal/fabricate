@@ -20,6 +20,7 @@
 | 2026-11-19 | 2, 4 | Section 2 now describes the tests at `2281762`, the latest `main`, which includes the friend request tests: every test link points at that commit, and the test counts, coverage screenshots and the reasons each file is below 100% were updated from a new run. The garment test scripts and avatar prototype viewer removed in #179 are no longer described. Section 4: the Generate Daily Outfit test no longer says the app has no wash bin. |
 | 2026-11-27 | 4 | Added end-to-end tests for the other five Manage Closet use cases: Browse Items, Edit Items, Remove Items, Add Items in Wash Bin and Remove Items from Wash Bin, so all six are tested. These use cases have no formal specification in Requirements_and_Design.md, so their scenarios are written from section 3.4 and what the app does; each has its scenario-to-test-step table, and the logs of one run of all five. The tests share helpers (`androidTest/.../support/`) that add their clothes and outfits through the back-end before opening the app, and turn the emulator's network off and on for the failures without a connection. |
 | 2026-11-27 | 4 | Added end-to-end tests for Save Outfits and Browse Past Outfits, so all three Create Outfit use cases are tested, each with its scenarios, scenario-to-test-step table and logs. Their scenarios are written from section 3.4 and what the app does, as these use cases have no formal specification. The Generate Daily Outfit test now uses the shared test helpers, and scrolls to Save and Regenerate, which a long outfit pushes below the screen; its log is now from the same run as the other Create Outfit tests, on the Pixel 9 emulator (API 36). |
+| 2026-11-30 | 4 | Added end-to-end tests for the other Friends and Social use cases: Add People in Friendlist, Remove People from Friendlist, Post Daily Outfits, Like Your Friend's Outfits, Create a Room, Join a Room, Leave a Room and Browse Room Owner's Outfit, each with its scenarios and scenario-to-test-step table, and the logs of a run with the tester alone. The scenarios that need a second person use the same User B as the Create Outfits in a Room test, and are skipped without them. `JoinRoomTest` opens Rooms from the top bar, where it moved. |
 
 ---
 
@@ -381,6 +382,18 @@ The Create Outfits in a Room use case is tested by [`JoinRoomTest.kt`](https://g
 7. Wait for the message "Back online" to appear in the chat, then leave the room with the Back button. The test then checks that User A can keep using the room.
 
 The test finds the rooms screens' elements by the test tags `create_room`, `room_item`, `room_name_field`, `friend_checkbox`, `chat_input`, `send_message`, `chat_message`, `add_board_item`, `closet_picker_item`, `board_item`, `save_room_outfit` and `reconnecting_banner`.
+
+The other Friends and Social use cases are tested by [`AddFriendTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/AddFriendTest.kt), [`RemoveFriendTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/RemoveFriendTest.kt), [`PostOutfitTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/PostOutfitTest.kt), [`LikePostTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/LikePostTest.kt), [`CreateRoomTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/CreateRoomTest.kt), [`OpenRoomTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/OpenRoomTest.kt) (Join a Room), [`LeaveRoomTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/LeaveRoomTest.kt) and [`BrowseRoomOutfitTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/BrowseRoomOutfitTest.kt), in the same folder and against the deployed back-end. These use cases are minor, so their scenarios in 4.2 are written from section 3.4 and what the app does. Chatting in a room is part of Create Outfits in a Room and is tested by `JoinRoomTest.kt` above.
+
+- **User B.** Some scenarios need a second person: accepting and declining friend requests, removing a friend (who then has to accept a new request), liking a friend's post, and browsing a room User B hosts. These tests use the same second tester as `JoinRoomTest.kt` (`ROOM_FRIEND_EMAIL`), log each step User B has to take (`adb logcat -s UserB`), and wait up to 3 minutes for it. Without `ROOM_FRIEND_EMAIL` they are skipped, and the other tests run with the tester alone. User B must be the tester's friend before the run, and each test leaves them friends again.
+- **Steps for User B**, when the test logs them: accept User A's friend request (Profile > Friends > Requests); send User A a friend request, twice (the first is declined, the second accepted); share an outfit of the day with the caption "E2E post from User B", and later delete it; create a room called "E2E Room by User B" with User A and add one or two of your clothes to its shared outfit.
+- The tests that only need any friend of the tester (keeping a friend, creating, joining and leaving a room) use the tester's first friend and are skipped if the tester has none.
+- `PostOutfitTest` picks `shirt.jpg` in the system photo picker, like the Add Clothing Items test. After each test, the photo and any post the test shared are removed.
+- `OpenRoomTest` and `LeaveRoomTest` create a room through the back-end before opening the app, and `CreateRoomTest` creates one in the app. The app can't delete rooms, so they stay in the tester's and the friend's room lists until they expire 2 days later.
+- The failures without a connection turn the emulator's network off and on, as for Manage Closet.
+
+The tests find the screens' elements by the test tags `friends_card`, `add_friend_email`, `friend_row`, `incoming_request`, `outgoing_request`, `confirm_remove_friend`, `create_post_button`, `post_caption_input`, `submit_post_button`, `social_post_card`, `like_post_button`, and the room tags listed above for Create Outfits in a Room.
+
 
 ### 4.2. Tests
 
@@ -816,3 +829,271 @@ The test finds the rooms screens' elements by the test tags `create_room`, `room
     | 4a1. The app shows the notice "(member's name) left the room." in the chat, and the room continues for the remaining members. | Wait up to 3 minutes for the notice "(User B's name) left the room."<br>Send "Still here" and wait for it to be present in the chat. |
 
   - **Test Logs:** To be added after the next two-tester run. The test compiles against the current app, but it hasn't been run since rooms changed to use the host's closet, because it needs a second team member acting as User B.
+
+- **Use Case: Add People in Friendlist**
+
+  **Main success scenario**
+  1. The user opens Profile and taps their friends.
+  2. The app shows the Friends screen: a field to add a friend by email, and the tabs Friends, Requests and Sent.
+  3. The user types another user's email and taps "Send".
+  4. The app shows "Friend request sent to (name)." and lists the request under Sent until it's answered.
+  5. A request another user sent the user is listed under Requests, and the user taps "Accept".
+  6. The app shows "You and (name) are now friends." and lists them under Friends.
+
+  **Failure scenarios**
+  - 3a. No user has that email, it's the user's own email, or they are already friends.
+    - 3a1. The app shows "No user has that email", "You can't send yourself a friend request" or "You are already friends", and no request is sent.
+  - 4a. The user taps "Cancel" on a request under Sent.
+    - 4a1. The request is removed.
+  - 5a. The user taps "Decline" on a request under Requests.
+    - 5a1. The request is removed, and they don't become friends.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens Profile and taps their friends. | Open the app, click "Profile" in the top bar and then in its menu, and click the card tagged `friends_card`. |
+    | 2. The app shows the Friends screen: a field to add a friend by email, and the tabs Friends, Requests and Sent. | Check that "Friends" and the field tagged `add_friend_email` are displayed. |
+    | 3. The user types another user's email and taps "Send". | `requestsCanBeSentCancelledDeclinedAndAccepted` (with User B): first remove User B as a friend and any request between them through the back-end.<br>Type User B's email and click "Send". |
+    | 4. The app shows "Friend request sent to (name)." and lists the request under Sent until it's answered. | Wait for "Friend request sent to (User B's name).", click the "Sent" tab, and check that a row tagged `outgoing_request` shows User B's email.<br>Check that the back-end has one request between them. |
+    | 4a. The user taps "Cancel" on a request under Sent. | Click "Cancel" in User B's row. |
+    | 4a1. The request is removed. | Wait for the row to disappear, and check that the back-end has no request between them. |
+    | 5a. The user taps "Decline" on a request under Requests. | User B sends User A a friend request; wait up to 3 minutes for it.<br>Reopen the app and the Friends screen, check that a row tagged `incoming_request` shows User B's email, and click "Decline" in it. |
+    | 5a1. The request is removed, and they don't become friends. | Wait for the row to disappear, and check that the back-end has no request between them and that User B isn't a friend. |
+    | 5. A request another user sent the user is listed under Requests, and the user taps "Accept". | User B sends User A a request again; wait for it.<br>Reopen the app and the Friends screen, and click "Accept" in User B's row. |
+    | 6. The app shows "You and (name) are now friends." and lists them under Friends. | Wait for "You and (User B's name) are now friends.", click the "Friends" tab, and check that a row tagged `friend_row` shows User B's email.<br>Check that the back-end has User B as a friend. |
+    | 3a. No user has that email, it's the user's own email, or they are already friends. | `unknownEmail_saysNoOneHasIt`: type an email nobody has (`nobody.e2e.<time>@example.com`) and click "Send".<br>`ownEmail_cantBeAdded`: type the tester's own email and click "Send".<br>`existingFriend_cantBeAddedAgain`: type a friend's email and click "Send". |
+    | 3a1. The app shows "No user has that email", "You can't send yourself a friend request" or "You are already friends", and no request is sent. | Wait for the matching message.<br>For the friend: check that there is no row under Sent for them, and that they are still listed under Friends. |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Remove People from Friendlist**
+
+  **Main success scenario**
+  1. The user opens their friends (Profile > Friends).
+  2. The user taps the menu next to a friend, then "Remove friend".
+  3. The app asks "Remove (name)?", explaining that they'll stop seeing each other's posts and can't invite each other to rooms.
+  4. The user taps "Remove".
+  5. The app shows "Removed (name) from your friends." and they are no longer listed.
+
+  **Failure scenarios**
+  - 4a. The user taps "Keep".
+    - 4a1. The friend stays in the list.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens their friends (Profile > Friends). | Open the app and the Friends screen, click the "Friends" tab, and wait for the friend's row (tagged `friend_row`). |
+    | 2. The user taps the menu next to a friend, then "Remove friend". | Click "More options for (name)", then "Remove friend". |
+    | 3. The app asks "Remove (name)?", explaining that they'll stop seeing each other's posts and can't invite each other to rooms. | Check that "Remove (name)?" and the explanation are displayed. |
+    | 4. The user taps "Remove". | `removingAFriend_takesThemOffTheList` (with User B as the friend): click the button tagged `confirm_remove_friend`. |
+    | 5. The app shows "Removed (name) from your friends." and they are no longer listed. | Wait for "Removed (User B's name) from your friends." and for their row to disappear, and check that the back-end no longer has them as a friend.<br>Afterwards, send User B a new request, which User B accepts. |
+    | 4a. The user taps "Keep". | `keepingAFriend_leavesThemOnTheList` (with the tester's first friend): click "Keep". |
+    | 4a1. The friend stays in the list. | Wait for the dialog to close, check that the friend's row is still displayed, that "Removed (name) from your friends." isn't, and that the back-end still has them as a friend. |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Post Daily Outfits**
+
+  **Main success scenario**
+  1. The user opens the Social tab and taps "Post Outfit".
+  2. The app asks whether to take a photo or choose one from the gallery.
+  3. The user chooses a photo.
+  4. The app shows the photo with an optional caption field.
+  5. The user writes a caption.
+  6. The user taps "Share".
+  7. The post appears first in the feed, marked as the user's, with no likes yet.
+
+  **Failure scenarios**
+  - 3a. The user closes the gallery without choosing a photo.
+    - 3a1. Nothing is posted.
+  - 6a. The user taps "Cancel" instead.
+    - 6a1. Nothing is posted.
+  - 6b. The post can't be shared (no network, or the server is unavailable).
+    - 6b1. The app shows the reason in the post dialog and keeps it open, so the user can tap "Share" again.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens the Social tab and taps "Post Outfit". | Add `shirt.jpg` to the photo library. Open the app, click "Social", then the button tagged `create_post_button`. |
+    | 2. The app asks whether to take a photo or choose one from the gallery. | Check that "Share today's outfit" and "Take photo" are displayed, and click "Choose from gallery". |
+    | 3. The user chooses a photo. | With UI Automator, select the newest photo in the photo picker. |
+    | 4. The app shows the photo with an optional caption field. | Wait for the post dialog's Share button (tagged `submit_post_button`), and check that "Selected outfit preview" is displayed. |
+    | 5. The user writes a caption. | Type "E2E outfit of the day" in the field tagged `post_caption_input`. |
+    | 6. The user taps "Share". | `sharingAPhoto_showsItFirstInTheFeed`: click the Share button. |
+    | 7. The post appears first in the feed, marked as the user's, with no likes yet. | Wait for the dialog to close. Check that the first post (tagged `social_post_card`) shows the caption, "(You)" and "Be the first to like", and that the back-end has exactly one new post by the tester, with that caption. |
+    | 3a. The user closes the gallery without choosing a photo. | `closingThePhotoPicker_sharesNothing`: do steps 1-2, then press Back in the photo picker. |
+    | 3a1. Nothing is posted. | Check that the "Post Outfit" button is displayed, that there is no post dialog, and that the back-end has no new post. |
+    | 6a. The user taps "Cancel" instead. | `cancellingThePost_sharesNothing`: do steps 1-5, then click "Cancel". |
+    | 6a1. Nothing is posted. | Wait for the dialog to close, and check that the back-end has no new post. |
+    | 6b. The post can't be shared (no network, or the server is unavailable). | `noConnection_keepsThePostToShareAgain`: do steps 1-5, turn off the emulator's Wi-Fi and mobile data, and click Share. |
+    | 6b1. The app shows the reason in the post dialog and keeps it open, so the user can tap "Share" again. | Wait for "Couldn't reach the server. Check your connection and try again." and check that the dialog is still open.<br>Turn the network back on, click Share again, wait for the dialog to close, and check that the back-end has the post. |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Like Your Friend's Outfits**
+
+  **Main success scenario**
+  1. The user opens the Social tab.
+  2. The app shows today's posts from the user and their friends, each with its number of likes.
+  3. The user taps the like button on a friend's post.
+  4. The post shows the like ("1 like"), and the button becomes "Unlike".
+  5. The user taps "Unlike".
+  6. The post goes back to "Be the first to like".
+
+  **Failure scenarios**
+  - 3a. The like can't be saved (no network).
+    - 3a1. The app shows "Couldn't reach the server. Check your connection and try again." and the post is unchanged.
+  - 3b. The post was deleted or has expired.
+    - 3b1. The app shows "This post is no longer available or has expired."
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens the Social tab. | If User B has no post with the caption "E2E post from User B" today, User B shares one; wait up to 3 minutes for it.<br>Open the app and click "Social". |
+    | 2. The app shows today's posts from the user and their friends, each with its number of likes. | Wait for the post (tagged `social_post_card`) with User B's caption, and check that it shows "Be the first to like". |
+    | 3. The user taps the like button on a friend's post. | `likingAFriendsPost_countsTheLikeUntilItsTakenBack`: click the button tagged `like_post_button` labelled "Like" on User B's post. |
+    | 4. The post shows the like ("1 like"), and the button becomes "Unlike". | Wait for the button to be labelled "Unlike", check that the post shows "1 like", and that the back-end has the post as liked by the tester. |
+    | 5. The user taps "Unlike". | Click "Unlike". |
+    | 6. The post goes back to "Be the first to like". | Wait for the button to be labelled "Like", check that the post shows "Be the first to like", and that the back-end has no likes on it. |
+    | 3a. The like can't be saved (no network). | `noConnection_leavesTheLikeUnchanged`: do steps 1-2, turn off the emulator's Wi-Fi and mobile data, and click "Like". |
+    | 3a1. The app shows "Couldn't reach the server. Check your connection and try again." and the post is unchanged. | Wait for the message, click "OK", and check that the post still shows "Be the first to like". Turn the network back on, and check that the back-end has the post as not liked. |
+    | 3b. The post was deleted or has expired. | `postRemovedByItsAuthor_cantBeLiked`: do steps 1-2, then User B deletes the post; wait for it. Click "Like". |
+    | 3b1. The app shows "This post is no longer available or has expired." | Wait for the message and click "OK". |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Create a Room**
+
+  **Main success scenario**
+  1. The user opens Rooms and taps "Create room".
+  2. The app asks for the room's name and which friends to invite.
+  3. The user types a name and picks at least one friend.
+  4. The user taps "Create".
+  5. The new room opens, with its chat and shared outfit, and the user as its host.
+  6. Back on the Rooms screen, the room is listed first, with its members and when it expires.
+
+  **Failure scenarios**
+  - 1a. The user has no friends to invite: see Create Outfits in a Room, failure 1a (`JoinRoomTest.noFriends_explainsHowToAddOne`).
+  - 3a. The name is empty or no friend is picked.
+    - 3a1. "Create" stays disabled.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens Rooms and taps "Create room". | Open the app, click "Rooms" in the top bar, and click the button tagged `create_room`. |
+    | 2. The app asks for the room's name and which friends to invite. | Check that the field tagged `room_name_field`, "Invite friends" and the checkbox (tagged `friend_checkbox`) next to the tester's first friend are displayed, and that "Create" is disabled. |
+    | 3. The user types a name and picks at least one friend. | `creatingARoom_opensItAndListsItFirst`: type "E2E Created Room" and check the friend's box. |
+    | 4. The user taps "Create". | Click "Create". |
+    | 5. The new room opens, with its chat and shared outfit, and the user as its host. | Wait for the room to connect (the field tagged `chat_input` is shown and the banner tagged `reconnecting_banner` isn't). Check that "E2E Created Room", "Shared outfit", the button tagged `add_board_item` and, for the host, the one tagged `save_room_outfit` are displayed.<br>Check that the back-end has one more room with that name, hosted by the tester, with the friend as a member. |
+    | 6. Back on the Rooms screen, the room is listed first, with its members and when it expires. | Click "Back", and check that the first room card (tagged `room_item`) shows "E2E Created Room", the friend's name and "Expires in 1 day". |
+    | 3a. The name is empty or no friend is picked. | `roomWithoutANameOrFriend_cantBeCreated`: type the name and check that "Create" is disabled; check the friend's box and check that it is enabled; clear the name. |
+    | 3a1. "Create" stays disabled. | Check that "Create" is disabled, click "Cancel", and check that the back-end has no new room. |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Join a Room**
+
+  **Main success scenario**
+  1. The user opens Rooms.
+  2. The app lists the rooms they belong to, with when each expires.
+  3. The user taps a room.
+  4. The app shows the room's chat and shared outfit board, connected live.
+
+  **Failure scenarios**
+  - 2a. The rooms can't be loaded (no network).
+    - 2a1. The app shows "Couldn't reach the server. Check your connection and try again." with "Try again".
+    - 2a2. The user taps "Try again" and the app repeats step 2.
+  - 4a. The connection to the room is lost.
+    - 4a1. The app shows "Reconnecting…" and disables sending and adding items until the connection is back.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens Rooms. | Each test creates a room "E2E Joined Room" with the tester's first friend through the back-end. Open the app and click "Rooms" in the top bar. |
+    | 2. The app lists the rooms they belong to, with when each expires. | Wait for a room card (tagged `room_item`) named "E2E Joined Room", and check that it shows "Expires in 1 day". |
+    | 3. The user taps a room. | `openingARoom_showsItsBoardAndChat`: click the room card. |
+    | 4. The app shows the room's chat and shared outfit board, connected live. | Wait for the room to connect, and check that "E2E Joined Room", "Shared outfit" and the buttons tagged `add_board_item` and `save_room_outfit` are displayed. |
+    | 2a. The rooms can't be loaded (no network). | `roomsThatCantLoad_canBeLoadedAgainOnceOnline`: turn off the emulator's Wi-Fi and mobile data, open the app and click "Rooms". |
+    | 2a1. The app shows "Couldn't reach the server. Check your connection and try again." with "Try again". | Wait for the message. |
+    | 2a2. The user taps "Try again" and the app repeats step 2. | Turn the network back on, click "Try again", and do the checks of step 2. |
+    | 4a. The connection to the room is lost. | `lostConnection_disablesTheRoomUntilItsBack`: do steps 1-4, then turn off the emulator's Wi-Fi and mobile data. |
+    | 4a1. The app shows "Reconnecting…" and disables sending and adding items until the connection is back. | Wait up to 30 seconds for the banner tagged `reconnecting_banner` showing "Reconnecting…", type a message, and check that the send button and the add button are disabled.<br>Turn the network back on, wait up to 30 seconds for the banner to disappear, and check that both buttons are enabled. |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Leave a Room**
+
+  **Main success scenario**
+  1. The user is in a room.
+  2. The user taps "Back".
+  3. The app returns to the Rooms screen, where the room stays listed until it expires. The other members see "(name) left the room." (tested by `JoinRoomTest`, Create Outfits in a Room failure 4a).
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user is in a room. | `leavingARoom_keepsItInTheListUntilItExpires`: create a room "E2E Left Room" with the tester's first friend through the back-end. Open the app, click "Rooms", click the first room card (named "E2E Left Room"), and wait for the room to connect. |
+    | 2. The user taps "Back". | Click "Back". |
+    | 3. The app returns to the Rooms screen, where the room stays listed until it expires. | Check that the button tagged `create_room` is displayed and that the first room card shows "E2E Left Room" and "Expires in 1 day". Check that the back-end still lists the room for the tester, with the same expiry. |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Browse Room Owner's Outfit**
+
+  **Main success scenario**
+  1. The user opens a room a friend hosts.
+  2. The app shows the room with the shared outfit made from the host's clothes.
+  3. The user sees the items on the shared outfit; only the host can save it.
+  4. The user taps the add button.
+  5. The app lists the rest of the host's closet ("Add from (host)'s closet").
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens a room a friend hosts. | `roomFromAFriendsCloset_showsTheirOutfitAndCloset` (with User B): User B creates a room "E2E Room by User B" with User A and adds clothes to its shared outfit; wait up to 3 minutes for it.<br>Open the app, click "Rooms", and click the newest card named "E2E Room by User B". |
+    | 2. The app shows the room with the shared outfit made from the host's clothes. | Wait for the room to connect. |
+    | 3. The user sees the items on the shared outfit; only the host can save it. | Check that there are as many items (tagged `board_item`) as the back-end's room has, each showing its name, and that there is no button tagged `save_room_outfit`. |
+    | 4. The user taps the add button. | Click the button tagged `add_board_item`. |
+    | 5. The app lists the rest of the host's closet ("Add from (host)'s closet"). | Check that "Add from (User B's name)'s closet" is displayed with at least one item (tagged `closet_picker_item`), then click "Close". |
+
+  - <a id="friends-and-social-test-logs"></a>**Test Logs** (Add People in Friendlist, Remove People from Friendlist, Post Daily Outfits, Like Your Friend's Outfits, Create a Room, Join a Room, Leave a Room and Browse Room Owner's Outfit), run with the tester alone, so the tests that need User B were skipped:
+    ```
+    > Task :app:connectedDebugAndroidTest
+    Pixel 9 emulator, API 36, deployed back-end:
+    com.example.cpen321application.e2e.AddFriendTest
+      unknownEmail_saysNoOneHasIt                                       PASSED (17.84 s)
+      ownEmail_cantBeAdded                                              PASSED (17.58 s)
+      existingFriend_cantBeAddedAgain                                   PASSED (29.78 s)
+      requestsCanBeSentCancelledDeclinedAndAccepted                     SKIPPED (needs User B)
+    com.example.cpen321application.e2e.RemoveFriendTest
+      keepingAFriend_leavesThemOnTheList                                PASSED (22.36 s)
+      removingAFriend_takesThemOffTheList                               SKIPPED (needs User B)
+    com.example.cpen321application.e2e.PostOutfitTest
+      sharingAPhoto_showsItFirstInTheFeed                               PASSED (28.05 s)
+      closingThePhotoPicker_sharesNothing                               PASSED (19.17 s)
+      cancellingThePost_sharesNothing                                   PASSED (26.88 s)
+      noConnection_keepsThePostToShareAgain                             PASSED (40.49 s)
+    com.example.cpen321application.e2e.LikePostTest
+      likingAFriendsPost_countsTheLikeUntilItsTakenBack                 SKIPPED (needs User B)
+      noConnection_leavesTheLikeUnchanged                               SKIPPED (needs User B)
+      postRemovedByItsAuthor_cantBeLiked                                SKIPPED (needs User B)
+    com.example.cpen321application.e2e.CreateRoomTest
+      creatingARoom_opensItAndListsItFirst                              PASSED (18.93 s)
+      roomWithoutANameOrFriend_cantBeCreated                            PASSED (19.30 s)
+    com.example.cpen321application.e2e.OpenRoomTest
+      openingARoom_showsItsBoardAndChat                                 PASSED (13.19 s)
+      roomsThatCantLoad_canBeLoadedAgainOnceOnline                      PASSED (19.78 s)
+      lostConnection_disablesTheRoomUntilItsBack                        PASSED (41.99 s)
+    com.example.cpen321application.e2e.LeaveRoomTest
+      leavingARoom_keepsItInTheListUntilItExpires                       PASSED (12.75 s)
+    com.example.cpen321application.e2e.BrowseRoomOutfitTest
+      roomFromAFriendsCloset_showsTheirOutfitAndCloset                  SKIPPED (needs User B)
+    ```
+    The tests marked "needs User B" still need a run with a second tester, like `JoinRoomTest`.

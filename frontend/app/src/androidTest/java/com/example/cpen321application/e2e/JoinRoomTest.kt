@@ -43,6 +43,7 @@ import com.example.cpen321application.screens.ROOM_ITEM_TAG
 import com.example.cpen321application.screens.ROOM_NAME_FIELD_TAG
 import com.example.cpen321application.screens.SAVE_ROOM_OUTFIT_TAG
 import com.example.cpen321application.screens.SEND_MESSAGE_TAG
+import com.example.cpen321application.support.openRooms
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -153,7 +154,7 @@ class JoinRoomTest {
     private fun countOf(tag: String) = composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
 
     private fun openCreateRoom() {
-        composeRule.onNodeWithText("Rooms").performClick()
+        composeRule.openRooms()
         waitFor(UI_TIMEOUT_MS) { countOf(CREATE_ROOM_TAG) == 1 }
         composeRule.onNodeWithTag(CREATE_ROOM_TAG).performClick()
     }
