@@ -119,6 +119,7 @@ export async function processAndApplyGarment({
 
   const inputPath = path.join(baseMeshesDir, meshFilename);
   const colour = await extractPrimaryColourFromBuffer(frontImageBuffer);
+  // Not applied yet: kept for future work that copies the full pattern, back included, onto the model.
   const colourBack = backImageBuffer ? await extractPrimaryColourFromBuffer(backImageBuffer) : null;
   return await applySolidColour({
     inputPath,

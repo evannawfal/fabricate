@@ -18,7 +18,10 @@
 | 2026-11-19 | 2.1.1, 2.5 | Replaced `POST /friends` with the friend request interfaces (`GET` and `POST /friends/requests`, `POST /friends/requests/:id/accept` and `DELETE /friends/requests/:id`) and added the Friend Request DB to the mocked components. `controllers/friends.ts` is now fully covered, so it was removed from the uncovered-branch table. |
 | 2026-11-19 | 4 | The Create Outfits in a Room end-to-end test follows friend requests: User B must already be User A's friend, and failure 1a checks the new message pointing to the Profile screen, then sends User B a friend request to accept. It runs only when User B is User A's only friend. |
 | 2026-11-19 | 2, 4 | Section 2 now describes the tests at `2281762`, the latest `main`, which includes the friend request tests: every test link points at that commit, and the test counts, coverage screenshots and the reasons each file is below 100% were updated from a new run. The garment test scripts and avatar prototype viewer removed in #179 are no longer described. Section 4: the Generate Daily Outfit test no longer says the app has no wash bin. |
+| 2026-11-27 | 4 | Added end-to-end tests for the other five Manage Closet use cases: Browse Items, Edit Items, Remove Items, Add Items in Wash Bin and Remove Items from Wash Bin, so all six are tested. These use cases have no formal specification in Requirements_and_Design.md, so their scenarios are written from section 3.4 and what the app does; each has its scenario-to-test-step table, and the logs of one run of all five. The tests share helpers (`androidTest/.../support/`) that add their clothes and outfits through the back-end before opening the app, and turn the emulator's network off and on for the failures without a connection. |
+| 2026-11-27 | 4 | Added end-to-end tests for Save Outfits and Browse Past Outfits, so all three Create Outfit use cases are tested, each with its scenarios, scenario-to-test-step table and logs. Their scenarios are written from section 3.4 and what the app does, as these use cases have no formal specification. The Generate Daily Outfit test now uses the shared test helpers, and scrolls to Save and Regenerate, which a long outfit pushes below the screen; its log is now from the same run as the other Create Outfit tests, on the Pixel 9 emulator (API 36). |
 | 2026-11-28 | 2.5 | Removed `getBodyJoints()` from `avatar/partsSdf.ts`, which nothing called after the avatar viewer was removed, and added unit tests for its zero-length capsule and no-blend `smoothMin` guards, so the file is fully covered (#89). The garment pipeline's back-photo branch is explained as computed but not yet applied. |
+| 2026-11-30 | 4 | Added end-to-end tests for the other Friends and Social use cases: Add People in Friendlist, Remove People from Friendlist, Post Daily Outfits, Like Your Friend's Outfits, Create a Room, Join a Room, Leave a Room and Browse Room Owner's Outfit, each with its scenarios and scenario-to-test-step table, and the logs of a run with the tester alone. The scenarios that need a second person use the same User B as the Create Outfits in a Room test, and are skipped without them. `JoinRoomTest` opens Rooms from the top bar, where it moved. |
 
 ---
 
@@ -260,7 +263,7 @@ The rest of the combined report is below 100% mostly because the interface tests
 | `controllers/rooms.ts` (branches on 30 and 69), `controllers/posts.ts` (branch on 78) | The "Unknown user" fallbacks for a room member or post author whose account no longer exists. No endpoint deletes accounts. Clothing items are archived, never deleted, so a room's board items always exist too. |
 | `sockets/rooms.ts` (branches on 31, 32, 55 and 95) | Defensive handling of a malformed client message: an event sent without an acknowledgement callback or with a payload that isn't an object, a member whose account no longer exists, and a board item that disappears between two lines. The app always sends an object payload with an acknowledgement, no endpoint deletes accounts, and line 93 already rejects an update whose items aren't all found, so the fallback on line 95 is never needed. |
 | `garment/imgToGlb/processGarment.ts` (branches on 66-69) | The `?? 0` and `?? 255` fallbacks for a missing colour channel. sharp's raw RGBA output always has all four channels for every pixel. |
-| `garment/imgToGlb/processGarment.ts` (branch on 122) | Building a model with a back photo is reached by the interface tests ("Builds the model from the front and back photos"), but there the background-removal pipeline is replaced by a stand-in. The back photo's colour is computed there but not yet applied to the model (only the front colour is), so a unit test with a back photo would check nothing until it is. |
+| `garment/imgToGlb/processGarment.ts` (branch on 123) | Building a model with a back photo is reached by the interface tests ("Builds the model from the front and back photos"), but there the background-removal pipeline is replaced by a stand-in. The back photo's colour is computed there but not yet applied to the model (only the front colour is), so a unit test with a back photo would check nothing until it is. It is kept for future work that copies the full pattern onto the model. |
 | `avatar/partsMeshGenerator.ts` (branches on 46-53, 76-109, 268-271, 315, 324) | Numerical guards in the mesh generator: a fallback for a zero-length gradient or a near-zero denominator, and default parameter values. A real body shape never produces these values, and every line still runs. |
 
 In the interface tests alone, `middleware/errorHandler.ts` (26-27) is also uncovered: it passes an error to Express when a response has already started, which no current endpoint does (none streams its response). `tests/unit/errorHandler.test.ts` covers it.
@@ -329,6 +332,17 @@ The test opens the app's main screen, signed in as the tester, and talks to the 
 
 The test finds item cards, their photos and the loading indicator by the test tags `closet_item`, `closet_item_image` and `upload_progress`.
 
+The other five Manage Closet use cases are tested by [`BrowseClosetTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/BrowseClosetTest.kt), [`EditItemTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/EditItemTest.kt), [`RemoveItemTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/RemoveItemTest.kt), [`AddToWashBinTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/AddToWashBinTest.kt) and [`RemoveFromWashBinTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/RemoveFromWashBinTest.kt) in the same folder, run by the same script, against the deployed back-end. These use cases are minor, so they have no formal specification in Requirements_and_Design.md; their scenarios in 4.2 are written from their description in section 3.4 and what the app does. The tests share the helpers in [`androidTest/.../support/`](https://github.com/evannawfal/fabricate/tree/main/frontend/app/src/androidTest/java/com/example/cpen321application/support), which is outside the `e2e` folder so the script doesn't run it as a test. Each scenario is its own test:
+
+- Before each test, it adds the clothes it needs to the tester's closet through the back-end: `shirt.jpg` is uploaded as the front and back photos, then the item is renamed and recategorized, for example to "E2E Browse Tee" (a top) and "E2E Browse Jeans" (a bottom). Only then does it open the app, so the closet the app loads has them as its newest items.
+- `RemoveItemTest` also saves an outfit of its two items, "E2E Remove Outfit", and `RemoveFromWashBinTest` moves its two items to the wash bin, both through the back-end.
+- For the failures where an item was removed on the tester's other device, the test removes it through the back-end (`DELETE /clothing/:id`) while its details are open in the app.
+- For the failures without a connection, the test turns off the emulator's Wi-Fi and mobile data and waits until the back-end can't be reached. When it turns them back on, Wi-Fi comes back first: if mobile data came back with it, the emulator would connect over mobile data and then switch to Wi-Fi a few seconds later, dropping the app's connections.
+- After each test, it turns the network back on if it was off, and deletes the clothes and outfits it added. The tester's own clothes and outfits are never changed.
+- Two failures need the tester's closet to be in a certain state, and are skipped otherwise: Browse Items 4a needs a category the closet has no items in, and Remove Items from Wash Bin 2a needs a category with nothing in the wash bin. A new account, like the TAs' testing accounts, has both.
+
+The tests find closet cards and their wash bin badges by the test tags `closet_item` and `wash_bin_badge`, the edit dialog's fields by `edit-name`, `edit-color` and `edit-style`, and saved outfits and their items by `outfit_card` and `outfit_item_choice`.
+
 The Generate Daily Outfit use case is tested by [`GenerateOutfitTest.kt`](https://github.com/evannawfal/fabricate/blob/228176263ed8193debda2535b0ea3dec812cf229/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/GenerateOutfitTest.kt) in the same folder, run by the same script. It also runs against the deployed back-end, with its real outfit generator (Claude) and weather service. Each scenario is its own test:
 
 - Before each test, it grants the app approximate location access and gives the emulator a fixed location (UBC) through a test GPS provider, since the emulator has no location of its own and the weather is looked up for it.
@@ -337,6 +351,15 @@ The Generate Daily Outfit use case is tested by [`GenerateOutfitTest.kt`](https:
 - After each test, it removes the test location, marks those bottoms clean again, and deletes the clothes and any outfit it added.
 
 The test finds the outfit screens' elements by the test tags `generate_outfit_button`, `occasion_<occasion>`, `generating_outfit`, `generated_outfit_name`, `generated_outfit_weather`, `generated_outfit_item`, `generated_outfit_error`, `save_generated_outfit`, `regenerate_outfit` and `outfit_card`.
+
+The Save Outfits and Browse Past Outfits use cases are tested by [`SaveOutfitTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/SaveOutfitTest.kt) and [`BrowseOutfitsTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/BrowseOutfitsTest.kt) in the same folder, run by the same script, against the deployed back-end. Like the Manage Closet use cases, they are minor, so their scenarios in 4.2 are written from section 3.4 and what the app does, and they use the same shared helpers. Each scenario is its own test:
+
+- Before each test, it adds the clothes it needs through the back-end and only then opens the app: "E2E Save Tee" and "E2E Save Jeans" for `SaveOutfitTest`; "E2E Outfit Tee", "E2E Outfit Jeans" and "E2E Outfit Shorts" for `BrowseOutfitsTest`, which also saves an outfit "E2E Past Outfit" of the tee and the jeans, so it is the tester's newest outfit.
+- Saving a generated outfit uses the real outfit generator, with the same fixed location (UBC) as the Generate Daily Outfit test.
+- For the failure where the outfit was deleted on the tester's other device, the test deletes it through the back-end (`DELETE /outfits/:id`) while it is open in the app. The failures without a connection turn the emulator's network off and on, as for Manage Closet.
+- After each test, it turns the network back on if it was off, removes the test location, and deletes the clothes and outfits it added.
+
+The tests find the outfit screens' elements by the test tags `create_outfit_button`, `outfit_name`, `outfit_item_choice`, `save_outfit_button` and `outfit_card`, and the generated outfit's by the tags listed above for Generate Daily Outfit.
 
 The Create Outfits in a Room use case is tested by [`JoinRoomTest.kt`](https://github.com/evannawfal/fabricate/blob/228176263ed8193debda2535b0ea3dec812cf229/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/JoinRoomTest.kt) in the same folder, against the deployed back-end. A room needs two people, so the test is User A, signed in on the emulator, and a team member is User B, signed in to the app on another device and following the steps below while the test runs. User A creates the room, so User A is its host: the shared outfit is built from User A's closet, and only User A can save it.
 
@@ -359,6 +382,18 @@ The Create Outfits in a Room use case is tested by [`JoinRoomTest.kt`](https://g
 7. Wait for the message "Back online" to appear in the chat, then leave the room with the Back button. The test then checks that User A can keep using the room.
 
 The test finds the rooms screens' elements by the test tags `create_room`, `room_item`, `room_name_field`, `friend_checkbox`, `chat_input`, `send_message`, `chat_message`, `add_board_item`, `closet_picker_item`, `board_item`, `save_room_outfit` and `reconnecting_banner`.
+
+The other Friends and Social use cases are tested by [`AddFriendTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/AddFriendTest.kt), [`RemoveFriendTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/RemoveFriendTest.kt), [`PostOutfitTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/PostOutfitTest.kt), [`LikePostTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/LikePostTest.kt), [`CreateRoomTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/CreateRoomTest.kt), [`OpenRoomTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/OpenRoomTest.kt) (Join a Room), [`LeaveRoomTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/LeaveRoomTest.kt) and [`BrowseRoomOutfitTest.kt`](https://github.com/evannawfal/fabricate/blob/main/frontend/app/src/androidTest/java/com/example/cpen321application/e2e/BrowseRoomOutfitTest.kt), in the same folder and against the deployed back-end. These use cases are minor, so their scenarios in 4.2 are written from section 3.4 and what the app does. Chatting in a room is part of Create Outfits in a Room and is tested by `JoinRoomTest.kt` above.
+
+- **User B.** Some scenarios need a second person: accepting and declining friend requests, removing a friend (who then has to accept a new request), liking a friend's post, and browsing a room User B hosts. These tests use the same second tester as `JoinRoomTest.kt` (`ROOM_FRIEND_EMAIL`), log each step User B has to take (`adb logcat -s UserB`), and wait up to 3 minutes for it. Without `ROOM_FRIEND_EMAIL` they are skipped, and the other tests run with the tester alone. User B must be the tester's friend before the run, and each test leaves them friends again.
+- **Steps for User B**, when the test logs them: accept User A's friend request (Profile > Friends > Requests); send User A a friend request, twice (the first is declined, the second accepted); share an outfit of the day with the caption "E2E post from User B", and later delete it; create a room called "E2E Room by User B" with User A and add one or two of your clothes to its shared outfit.
+- The tests that only need any friend of the tester (keeping a friend, creating, joining and leaving a room) use the tester's first friend and are skipped if the tester has none.
+- `PostOutfitTest` picks `shirt.jpg` in the system photo picker, like the Add Clothing Items test. After each test, the photo and any post the test shared are removed.
+- `OpenRoomTest` and `LeaveRoomTest` create a room through the back-end before opening the app, and `CreateRoomTest` creates one in the app. The app can't delete rooms, so they stay in the tester's and the friend's room lists until they expire 2 days later.
+- The failures without a connection turn the emulator's network off and on, as for Manage Closet.
+
+The tests find the screens' elements by the test tags `friends_card`, `add_friend_email`, `friend_row`, `incoming_request`, `outgoing_request`, `confirm_remove_friend`, `create_post_button`, `post_caption_input`, `submit_post_button`, `social_post_card`, `like_post_button`, and the room tags listed above for Create Outfits in a Room.
+
 
 ### 4.2. Tests
 
@@ -414,6 +449,197 @@ The test finds the rooms screens' elements by the test tags `create_room`, `room
       closingThePhotoPicker_leavesTheClosetUnchanged                    PASSED (5.88 s)
     ```
 
+- **Use Case: Browse Items**
+
+  **Main success scenario**
+  1. The user opens the Closet tab.
+  2. The app shows the user's clothing items, newest first, with a category filter (All, Tops, Bottoms, Outerwear, Dresses, Shoes and Accessories).
+  3. The user selects a category.
+  4. The app shows only the items of that category. Selecting "All" shows every item again.
+
+  **Failure scenarios**
+  - 2a. The closet can't be loaded (no network, or the server is unavailable).
+    - 2a1. The app shows "Couldn't load your closet" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and a "Try again" button.
+    - 2a2. The user taps "Try again" and the app repeats step 2.
+  - 4a. The user has no items in the selected category.
+    - 4a1. The app shows "No (category) yet" and "Try another category."
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens the Closet tab. | `closet_showsNewestItemsFirstAndFiltersThemByCategory`: add "E2E Browse Tee" (a top), then "E2E Browse Jeans" (a bottom), to the tester's closet.<br>Open the app, wait for the text "My Closet", and click "Closet" in the bottom navigation bar. |
+    | 2. The app shows the user's clothing items, newest first, with a category filter (All, Tops, Bottoms, Outerwear, Dresses, Shoes and Accessories). | Wait up to 10 seconds for a card (tagged `closet_item`) named "E2E Browse Jeans".<br>Check that the first two cards are "E2E Browse Jeans" and "E2E Browse Tee".<br>Check that the filters "All", "Tops" and "Bottoms" are displayed. |
+    | 3. The user selects a category. | Click "Tops". |
+    | 4. The app shows only the items of that category. Selecting "All" shows every item again. | Check that the first card is "E2E Browse Tee" and that no card is "E2E Browse Jeans".<br>Click "Bottoms", and check that the first card is "E2E Browse Jeans" and that no card is "E2E Browse Tee".<br>Click "All", and check that the first two cards are "E2E Browse Jeans" and "E2E Browse Tee" again. |
+    | 2a. The closet can't be loaded (no network, or the server is unavailable). | `closetThatCantLoad_canBeLoadedAgainOnceOnline`: add the same two items, then turn off the emulator's Wi-Fi and mobile data and wait until the back-end can't be reached.<br>Do step 1. |
+    | 2a1. The app shows "Couldn't load your closet" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and a "Try again" button. | Wait up to 10 seconds for the text "Couldn't load your closet", and check that "Couldn't reach the server. Check your connection and try again." is displayed. |
+    | 2a2. The user taps "Try again" and the app repeats step 2. | Turn the Wi-Fi and mobile data back on, and wait until the back-end can be reached.<br>Click "Try again".<br>Wait up to 10 seconds for the card "E2E Browse Jeans", and check that the first two cards are "E2E Browse Jeans" and "E2E Browse Tee". |
+    | 4a. The user has no items in the selected category. | `categoryWithNoItems_saysSoAndSuggestsAnother`: add the same two items, then find a category with no items in the tester's closet (the test is skipped if there is none).<br>Do steps 1 and 2, then scroll the filter to that category and click it. |
+    | 4a1. The app shows "No (category) yet" and "Try another category." | Check that "No (category) yet" (for example "No shoes yet") and "Try another category." are displayed, and that there are no cards. |
+
+  - **Test Logs:** see the [Manage Closet test logs](#manage-closet-test-logs) after Remove Items from Wash Bin.
+
+- **Use Case: Edit Items**
+
+  **Main success scenario**
+  1. The user opens an item in their closet.
+  2. The app shows the item's details: its photos, type, colour and style.
+  3. The user taps "Edit details".
+  4. The app shows the item's name, type, colour and style in a dialog.
+  5. The user changes them and taps "Save".
+  6. The app shows the new details, on the item's details and on its card in the closet.
+
+  **Failure scenarios**
+  - 5a. The user leaves the name, colour or style empty.
+    - 5a1. The app disables "Save" until every field is filled in.
+  - 5b. The user taps "Cancel".
+    - 5b1. The dialog closes and the item is unchanged.
+  - 6a. The item was removed in the meantime, for example on the user's other device.
+    - 6a1. The dialog stays open with the message "This item was removed and can no longer be edited."
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens an item in their closet. | Each test adds "E2E Edit Tee" (a black, casual top) to the tester's closet.<br>Open the app, wait for the card (tagged `closet_item`) named "E2E Edit Tee", and click it. |
+    | 2. The app shows the item's details: its photos, type, colour and style. | Check that "E2E Edit Tee", "Tops", "Black" and "Casual" are displayed. |
+    | 3. The user taps "Edit details". | Scroll to the button labelled "Edit details" and click it. |
+    | 4. The app shows the item's name, type, colour and style in a dialog. | Check that the text "Edit item" is displayed, that the fields tagged `edit-name`, `edit-color` and `edit-style` show "E2E Edit Tee", "black" and "casual", and that the button labelled "Save" is enabled. |
+    | 5. The user changes them and taps "Save". | `savingNewDetails_showsThemOnTheItemAndInTheCloset`: replace the name with "E2E Edited Trousers", click "Bottoms", replace the colour with "navy" and the style with "formal", and click "Save". |
+    | 6. The app shows the new details, on the item's details and on its card in the closet. | Wait for the dialog to close.<br>Check that "E2E Edited Trousers", "Bottoms", "Navy" and "Formal" are displayed.<br>Check that the back-end has the item with that name, the category "bottom", the colour "navy" and the style "formal".<br>Click "Back", and check that the card "E2E Edited Trousers" is displayed. |
+    | 5a. The user leaves the name, colour or style empty. | `emptyField_cantBeSaved`: clear the name field. |
+    | 5a1. The app disables "Save" until every field is filled in. | Check that "Save" is disabled.<br>Type "E2E Edited Trousers" in the name field and clear the style field, and check that "Save" is still disabled.<br>Click "Cancel", and check that the back-end still has the item's old name. |
+    | 5b. The user taps "Cancel". | `cancelling_leavesTheItemUnchanged`: replace the name with "E2E Edited Trousers", and click "Cancel". |
+    | 5b1. The dialog closes and the item is unchanged. | Wait for the dialog to close.<br>Check that "E2E Edit Tee", "Tops", "Black" and "Casual" are still displayed, and that the back-end still has the item's old name. |
+    | 6a. The item was removed in the meantime, for example on the user's other device. | `itemRemovedOnAnotherDevice_cantBeSaved`: after step 4, remove the item through the back-end, as the tester's other device would.<br>Replace the name with "E2E Edited Trousers", and click "Save". |
+    | 6a1. The dialog stays open with the message "This item was removed and can no longer be edited." | Wait up to 10 seconds for the text "This item was removed and can no longer be edited.", and check that "Edit item" is still displayed.<br>Click "Cancel" and wait for the dialog to close. |
+
+  - **Test Logs:** see the [Manage Closet test logs](#manage-closet-test-logs) after Remove Items from Wash Bin.
+
+- **Use Case: Remove Items**
+
+  **Main success scenario**
+  1. The user opens an item in their closet.
+  2. The user taps "Delete item".
+  3. The app asks "Delete (item's name)?", explaining "It will be removed from your closet."
+  4. The user taps "Delete".
+  5. The app returns to the closet, without the item. Saved outfits that used the item still show it.
+
+  **Failure scenarios**
+  - 4a. The user taps "Cancel".
+    - 4a1. The item stays in the closet.
+  - 5a. The item was already removed, for example on the user's other device.
+    - 5a1. The app shows "Couldn't delete item" with the message "This item is no longer in your closet."
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens an item in their closet. | Each test adds "E2E Remove Tee" (a top) and "E2E Remove Jeans" (a bottom) to the tester's closet, and saves an outfit "E2E Remove Outfit" of the two.<br>Open the app, wait for the card (tagged `closet_item`) named "E2E Remove Tee", and click it. |
+    | 2. The user taps "Delete item". | Scroll to the button labelled "Delete item" and click it. |
+    | 3. The app asks "Delete (item's name)?", explaining "It will be removed from your closet." | Check that "Delete E2E Remove Tee?" and "It will be removed from your closet." are displayed. |
+    | 4. The user taps "Delete". | `deletingAnItem_removesItFromTheClosetButNotFromSavedOutfits`: click "Delete". |
+    | 5. The app returns to the closet, without the item. Saved outfits that used the item still show it. | Wait for the details to close.<br>Check that the button labelled "Add clothing" is displayed and that no card is "E2E Remove Tee".<br>Wait for the back-end's closet to no longer have the item.<br>Click "Outfits" in the bottom navigation bar, wait for the outfit card (tagged `outfit_card`) "E2E Remove Outfit", and click it.<br>Check that "Edit outfit" is displayed, and that "E2E Remove Tee" (tagged `outfit_item_choice`) is listed and selected.<br>Check that the back-end's outfit still has the item. |
+    | 4a. The user taps "Cancel". | `cancelling_keepsTheItem`: click "Cancel". |
+    | 4a1. The item stays in the closet. | Wait for the dialog to close, and check that the item's details ("E2E Remove Tee") are still displayed.<br>Check that the back-end's closet still has the item.<br>Click "Back", and check that the card "E2E Remove Tee" is displayed. |
+    | 5a. The item was already removed, for example on the user's other device. | `itemAlreadyRemovedOnAnotherDevice_showsWhyItCantBeDeleted`: after step 3, remove the item through the back-end, as the tester's other device would.<br>Click "Delete". |
+    | 5a1. The app shows "Couldn't delete item" with the message "This item is no longer in your closet." | Wait up to 10 seconds for the text "Couldn't delete item", and check that "This item is no longer in your closet." is displayed.<br>Click "OK", and check that the back-end's closet doesn't have the item. |
+
+  - **Test Logs:** see the [Manage Closet test logs](#manage-closet-test-logs) after Remove Items from Wash Bin.
+
+- **Use Case: Add Items in Wash Bin**
+
+  **Main success scenario**
+  1. The user opens the Closet tab.
+  2. The user opens a clean item, or taps "Select" and selects several items.
+  3. The user taps "Move to wash bin".
+  4. The app moves the items to the wash bin, which leaves them out of generated outfits. An item's details show "In the wash bin" and "Left out of generated outfits until it's clean."
+  5. In the closet, the cards of those items show the wash bin badge, and the "Wash bin" filter shows how many items are in the wash bin.
+
+  **Failure scenarios**
+  - 3a. The items can't be updated (no network, or the server is unavailable).
+    - 3a1. The app shows "Couldn't move (number) item(s) to the wash bin" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and the items stay clean.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens the Closet tab. | Each test adds "E2E Wash Tee" (a top) and "E2E Wash Jeans" (a bottom) to the tester's closet. Both are clean.<br>Open the app and wait for the card (tagged `closet_item`) named "E2E Wash Jeans". |
+    | 2. The user opens a clean item, or taps "Select" and selects several items. | `movingAnItemToTheWashBin_marksItAndLeavesItOutOfOutfits`: click the card "E2E Wash Tee", and check that "Clean" is displayed.<br><br>`movingSelectedItemsToTheWashBin_marksThemAll`: click "Select", and check that "Tap items to select" is displayed. Click the cards "E2E Wash Tee" and "E2E Wash Jeans", and check that "2 selected" is displayed. |
+    | 3. The user taps "Move to wash bin". | Click "Move to wash bin" (scrolling to it on the item's details). |
+    | 4. The app moves the items to the wash bin, which leaves them out of generated outfits. An item's details show "In the wash bin" and "Left out of generated outfits until it's clean." | `movingAnItemToTheWashBin_marksItAndLeavesItOutOfOutfits`: wait for the button labelled "Mark clean", and check that "In the wash bin" and "Left out of generated outfits until it's clean." are displayed.<br>Check that the back-end has the item as not clean.<br><br>`movingSelectedItemsToTheWashBin_marksThemAll`: wait for the selection to end ("Select" is displayed again), and check that the back-end has both items as not clean. |
+    | 5. In the closet, the cards of those items show the wash bin badge, and the "Wash bin" filter shows how many items are in the wash bin. | Click "Back" (single item only).<br>Wait for the card of each moved item to show the badge tagged `wash_bin_badge`; in the single-item test, check that "E2E Wash Jeans" has no badge.<br>Check that the filter shows "Wash bin (n)", where n is the number of items the back-end has as not clean. |
+    | 3a. The items can't be updated (no network, or the server is unavailable). | `noConnection_leavesTheItemClean`: do step 1, click the card "E2E Wash Tee", then turn off the emulator's Wi-Fi and mobile data and wait until the back-end can't be reached.<br>Scroll to "Move to wash bin" and click it. |
+    | 3a1. The app shows "Couldn't move (number) item(s) to the wash bin" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and the items stay clean. | Wait up to 10 seconds for the text "Couldn't move 1 item to the wash bin", and check that "Couldn't reach the server. Check your connection and try again." is displayed.<br>Click "OK", and check that "Clean" and "Move to wash bin" are still displayed.<br>Turn the Wi-Fi and mobile data back on, and check that the back-end still has the item as clean. |
+
+  - **Test Logs:** see the [Manage Closet test logs](#manage-closet-test-logs) after Remove Items from Wash Bin.
+
+- **Use Case: Remove Items from Wash Bin**
+
+  **Main success scenario**
+  1. The user opens the Closet tab and taps the "Wash bin" filter.
+  2. The app shows only the items in the wash bin, each with the wash bin badge.
+  3. The user opens an item, or taps "Select" and selects several items.
+  4. The user taps "Mark clean".
+  5. The items are clean again and leave the wash bin. An item's details show "Clean".
+
+  **Failure scenarios**
+  - 2a. The wash bin has no items, or none of the selected category.
+    - 2a1. The app shows "Your wash bin is empty" (or "No (category) in the wash bin") with "Clothes in the wash bin are left out of generated outfits."
+  - 4a. The items can't be updated (no network, or the server is unavailable).
+    - 4a1. The app shows "Couldn't mark (number) item(s) clean" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and the items stay in the wash bin.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens the Closet tab and taps the "Wash bin" filter. | Each test adds "E2E Wash Bin Tee" (a top) and "E2E Wash Bin Jeans" (a bottom) to the tester's closet, and moves both to the wash bin through the back-end.<br>Open the app, wait for the card (tagged `closet_item`) named "E2E Wash Bin Jeans", and click the filter labelled "Wash bin (n)". |
+    | 2. The app shows only the items in the wash bin, each with the wash bin badge. | Wait for the card "E2E Wash Bin Tee", and check that every card shown has the badge tagged `wash_bin_badge`. |
+    | 3. The user opens an item, or taps "Select" and selects several items. | `markingAnItemClean_takesItOutOfTheWashBin`: click the card "E2E Wash Bin Tee", and check that "In the wash bin" is displayed.<br><br>`markingSelectedItemsClean_takesThemAllOutOfTheWashBin`: click "Select", click the cards "E2E Wash Bin Tee" and "E2E Wash Bin Jeans", and check that "2 selected" is displayed. |
+    | 4. The user taps "Mark clean". | Click "Mark clean" (scrolling to it on the item's details). |
+    | 5. The items are clean again and leave the wash bin. An item's details show "Clean". | `markingAnItemClean_takesItOutOfTheWashBin`: wait for the button labelled "Move to wash bin", and check that "Clean" is displayed and that the back-end has the item as clean.<br>Click "Back", wait for the card "E2E Wash Bin Tee" to leave the wash bin, and check that the card "E2E Wash Bin Jeans" is still displayed.<br><br>`markingSelectedItemsClean_takesThemAllOutOfTheWashBin`: wait for both cards to leave the wash bin, and check that the back-end has both items as clean. |
+    | 2a. The wash bin has no items, or none of the selected category. | `noItemsOfACategoryInTheWashBin_saysSo`: find a category with nothing in the tester's wash bin (the test is skipped if there is none; the test's own items are a top and a bottom, so there almost always is one).<br>Do steps 1 and 2, then scroll the filter to that category and click it. |
+    | 2a1. The app shows "Your wash bin is empty" (or "No (category) in the wash bin") with "Clothes in the wash bin are left out of generated outfits." | Check that "No (category) in the wash bin" (for example "No outerwear in the wash bin") and "Clothes in the wash bin are left out of generated outfits." are displayed, and that there are no cards. |
+    | 4a. The items can't be updated (no network, or the server is unavailable). | `noConnection_leavesTheItemInTheWashBin`: do steps 1 and 2, click the card "E2E Wash Bin Tee", then turn off the emulator's Wi-Fi and mobile data and wait until the back-end can't be reached.<br>Scroll to "Mark clean" and click it. |
+    | 4a1. The app shows "Couldn't mark (number) item(s) clean" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and the items stay in the wash bin. | Wait up to 10 seconds for the text "Couldn't mark 1 item clean", and check that "Couldn't reach the server. Check your connection and try again." is displayed.<br>Click "OK", and check that "In the wash bin" is still displayed.<br>Turn the Wi-Fi and mobile data back on, and check that the back-end still has the item as not clean. |
+
+  - <a id="manage-closet-test-logs"></a>**Test Logs** (Browse Items, Edit Items, Remove Items, Add Items in Wash Bin and Remove Items from Wash Bin):
+    ```
+    > Task :app:connectedDebugAndroidTest
+    Starting 17 tests on Pixel_9(AVD) - 16
+    com.example.cpen321application.e2e.BrowseClosetTest > categoryWithNoItems_saysSoAndSuggestsAnother[Pixel_9(AVD) - 16] SKIPPED
+    Pixel_9(AVD) - 16 Tests 3/17 completed. (1 skipped) (0 failed)
+    ...
+    Pixel_9(AVD) - 16 Tests 17/17 completed. (1 skipped) (0 failed)
+    BUILD SUCCESSFUL in 3m 43s
+
+    Pixel 9 emulator, API 36, deployed back-end:
+    com.example.cpen321application.e2e.BrowseClosetTest
+      closet_showsNewestItemsFirstAndFiltersThemByCategory              PASSED (13.98 s)
+      closetThatCantLoad_canBeLoadedAgainOnceOnline                     PASSED (15.49 s)
+      categoryWithNoItems_saysSoAndSuggestsAnother                      SKIPPED (3.59 s)
+    com.example.cpen321application.e2e.EditItemTest
+      savingNewDetails_showsThemOnTheItemAndInTheCloset                 PASSED (12.39 s)
+      emptyField_cantBeSaved                                            PASSED (29.56 s)
+      cancelling_leavesTheItemUnchanged                                 PASSED (9.09 s)
+      itemRemovedOnAnotherDevice_cantBeSaved                            PASSED (8.20 s)
+    com.example.cpen321application.e2e.RemoveItemTest
+      deletingAnItem_removesItFromTheClosetButNotFromSavedOutfits       PASSED (11.71 s)
+      cancelling_keepsTheItem                                           PASSED (8.24 s)
+      itemAlreadyRemovedOnAnotherDevice_showsWhyItCantBeDeleted         PASSED (9.78 s)
+    com.example.cpen321application.e2e.AddToWashBinTest
+      movingAnItemToTheWashBin_marksItAndLeavesItOutOfOutfits           PASSED (8.78 s)
+      movingSelectedItemsToTheWashBin_marksThemAll                      PASSED (9.75 s)
+      noConnection_leavesTheItemClean                                   PASSED (16.64 s)
+    com.example.cpen321application.e2e.RemoveFromWashBinTest
+      markingAnItemClean_takesItOutOfTheWashBin                         PASSED (8.91 s)
+      markingSelectedItemsClean_takesThemAllOutOfTheWashBin             PASSED (8.68 s)
+      noItemsOfACategoryInTheWashBin_saysSo                             PASSED (7.65 s)
+      noConnection_leavesTheItemInTheWashBin                            PASSED (14.25 s)
+    ```
+    `categoryWithNoItems_saysSoAndSuggestsAnother` was skipped because the account we ran it with has items in every category; on a new account it runs.
+
 - **Use Case: Generate Daily Outfit**
 
   **Main success scenario**
@@ -443,27 +669,126 @@ The test finds the rooms screens' elements by the test tags `create_room`, `room
     | 3. The user selects an occasion. | Click the option tagged `occasion_casual` (`occasion_work` in `regenerating_showsAnotherOutfitWithoutSavingTheFirst`). |
     | 4. The app shows a loading indicator while the outfit is generated from the user's clean clothes, the occasion and the current weather. | Wait up to 10 seconds for the loading indicator (tagged `generating_outfit`), and check that it is displayed.<br>Wait up to 120 seconds for the generated outfit's name (tagged `generated_outfit_name`). |
     | 5. The app displays the generated outfit's items, with the weather it was based on (for example "Based on the weather: 12°C, light rain"). | Check that the heading "Casual outfit" (or "Work outfit") is present.<br>Check that the weather text (tagged `generated_outfit_weather`) contains "Based on the weather:".<br>Check that there is at least one item (tagged `generated_outfit_item`), and that each one shows the name of one of the tester's clean clothes, read from the back-end (`GET /clothing`). |
-    | 6. The user saves the outfit, or taps "Regenerate" to get a different one. | `generatingAnOutfit_showsItWithTheWeatherAndSavesIt`: click the button tagged `save_generated_outfit`.<br>Wait for the generated outfit to close, then check that the text "My Outfits" is present and that the first outfit card (tagged `outfit_card`) shows the outfit's name.<br>Check that the back-end has exactly one new outfit, with that name and the occasion "casual".<br><br>`regenerating_showsAnotherOutfitWithoutSavingTheFirst`: after steps 1-5 for a Work outfit, click the button tagged `regenerate_outfit`.<br>Repeat the checks of steps 4 and 5.<br>Check that the back-end has no new outfit. |
+    | 6. The user saves the outfit, or taps "Regenerate" to get a different one. | `generatingAnOutfit_showsItWithTheWeatherAndSavesIt`: scroll to the button tagged `save_generated_outfit` and click it.<br>Wait for the generated outfit to close, then check that the text "My Outfits" is present and that the first outfit card (tagged `outfit_card`) shows the outfit's name.<br>Check that the back-end has exactly one new outfit, with that name and the occasion "casual".<br><br>`regenerating_showsAnotherOutfitWithoutSavingTheFirst`: after steps 1-5 for a Work outfit, scroll to the button tagged `regenerate_outfit` and click it.<br>Repeat the checks of steps 4 and 5.<br>Check that the back-end has no new outfit. |
     | 1a. The user's clean clothes do not include at least one top and one bottom. | `noCleanBottom_showsWhatIsMissing`: add only the test top to the tester's closet, and mark every clean bottom in it as dirty.<br>Do steps 1-3 with the Casual occasion. |
     | 1a1. The app shows "Couldn't generate an outfit" with a message naming what is missing, for example "Your clean clothes don't include a bottom. Add one to your closet or empty your wash bin." | Wait up to 120 seconds for the error (tagged `generated_outfit_error`).<br>Check that the texts "Couldn't generate an outfit" and "Your clean clothes don't include a bottom. Add one to your closet or empty your wash bin." are present.<br>Check that there is no "Try again" button.<br>Check that the back-end has no new outfit. |
     | 4a. The outfit generation service is unavailable or does not respond in time. | Not automated: it needs the generator to fail on purpose, and the front-end end-to-end tests use the real back-end with no mocking. The back-end side is covered by the mocked `POST /outfits/generate` test "Generator unavailable", and the app's error message and "Try again" button by `OutfitsScreenTest.kt` (`unavailableServiceCanBeRetried`), which runs the Outfits screen with a fake back-end. |
     | 4b. The current weather cannot be retrieved. | Not automated, for the same reason. The back-end side is covered by the mocked `POST /outfits/generate` test "Weather unavailable", and the app's message by `OutfitsScreenTest.kt` (`missingWeatherIsCalledOut`). |
     | 4c. The user doesn't allow the app to use their location. | Not automated end to end: the test grants location access, and taking it away mid-test would affect the other end-to-end tests. The error "Couldn't generate an outfit", its "Try again" button and that no request is sent to the back-end are covered by `OutfitsScreenTest.kt` (`unavailableLocationExplainsWhyItsNeededWithoutCallingTheBackEnd`). |
 
-  - **Test Logs:**
+  - **Test Logs:** see the [Create Outfit test logs](#create-outfit-test-logs) after Browse Past Outfits.
+
+- **Use Case: Save Outfits**
+
+  **Main success scenario**
+  1. The user taps "Create outfit" on the Outfits screen, or generates an outfit (Generate Daily Outfit, steps 1-5).
+  2. For a new outfit, the app shows a name field and the user's clothes by category, and "Save outfit" is disabled with "Give the outfit a name and pick at least one item."
+  3. The user names the outfit and picks its items.
+  4. The user taps "Save outfit", or "Save" on the generated outfit.
+  5. The app shows the outfit list, with the new outfit first.
+
+  **Failure scenarios**
+  - 3a. The outfit has no name or no items.
+    - 3a1. "Save outfit" stays disabled, with "Give the outfit a name and pick at least one item."
+  - 3b. The user has picked as many items of a category as an outfit can have (2 tops, 1 bottom, 1 outerwear piece, 1 dress, 1 pair of shoes or 3 accessories).
+    - 3b1. The app shows the count, for example "1 of 1", and "An outfit can have at most 1 bottom. Deselect one to pick another.", and the category's other items can't be picked until one is deselected.
+  - 3c. Another of the user's outfits has exactly the same items.
+    - 3c1. "Save outfit" stays disabled, with "You already have an outfit with these items: “(outfit's name)”."
+  - 4a. The outfit can't be saved (no network, or the server is unavailable).
+    - 4a1. The app shows the reason under the outfit's items, for example "Couldn't reach the server. Check your connection and try again.", and keeps the outfit open, so the user can tap "Save outfit" again.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user taps "Create outfit" on the Outfits screen, or generates an outfit (Generate Daily Outfit, steps 1-5). | Each test adds "E2E Save Tee" (a top) and "E2E Save Jeans" (a bottom) to the tester's closet, then opens the app, clicks "Outfits" in the bottom navigation bar and checks that "My Outfits" is displayed.<br><br>`buildingAnOutfit_savesItFirstInTheList`: click the button tagged `create_outfit_button`.<br><br>`savingAGeneratedOutfit_savesItFirstInTheList`: give the emulator the fixed location, click the button tagged `generate_outfit_button`, then the option tagged `occasion_casual`. Wait up to 120 seconds for the generated outfit's name (tagged `generated_outfit_name`), and read the names of its items (tagged `generated_outfit_item`). |
+    | 2. For a new outfit, the app shows a name field and the user's clothes by category, and "Save outfit" is disabled with "Give the outfit a name and pick at least one item." | Check that "New outfit", the field tagged `outfit_name` and the category "Tops" are displayed.<br>Check that the button tagged `save_outfit_button` is disabled, and that "Give the outfit a name and pick at least one item." is displayed. |
+    | 3. The user names the outfit and picks its items. | Type "E2E Saved Outfit" in the name field.<br>Click the items (tagged `outfit_item_choice`) "E2E Save Tee" and "E2E Save Jeans", and check that each is selected. |
+    | 4. The user taps "Save outfit", or "Save" on the generated outfit. | `buildingAnOutfit_savesItFirstInTheList`: check that the button tagged `save_outfit_button` is enabled, and click it.<br><br>`savingAGeneratedOutfit_savesItFirstInTheList`: scroll to the button tagged `save_generated_outfit` and click it. |
+    | 5. The app shows the outfit list, with the new outfit first. | `buildingAnOutfit_savesItFirstInTheList`: wait for "New outfit" to close, and check that the first outfit card (tagged `outfit_card`) shows "E2E Saved Outfit".<br>Check that the back-end has exactly one new outfit, named "E2E Saved Outfit", with the two items.<br><br>`savingAGeneratedOutfit_savesItFirstInTheList`: wait for the generated outfit to close, and check that the first outfit card shows its name.<br>Check that the back-end has exactly one new outfit, with that name and the items the generated outfit showed. |
+    | 3a. The outfit has no name or no items. | `outfitWithoutANameOrItems_cantBeSaved`: do steps 1 and 2, type "E2E Saved Outfit" in the name field and check that the save button is still disabled.<br>Click "E2E Save Tee" and check that the button is enabled, then clear the name field. |
+    | 3a1. "Save outfit" stays disabled, with "Give the outfit a name and pick at least one item." | Check that the save button is disabled and that "Give the outfit a name and pick at least one item." is displayed.<br>Click "Back", check that "My Outfits" is displayed, and that the back-end has no new outfit. |
+    | 3b. The user has picked as many items of a category as an outfit can have (2 tops, 1 bottom, 1 outerwear piece, 1 dress, 1 pair of shoes or 3 accessories). | `fullCategory_cantTakeAnotherItem`: also add "E2E Save Shorts" (a bottom) to the tester's closet, then do steps 1 and 2.<br>Click "E2E Save Jeans" and check that it is selected. |
+    | 3b1. The app shows the count, for example "1 of 1", and "An outfit can have at most 1 bottom. Deselect one to pick another.", and the category's other items can't be picked until one is deselected. | Check that the message tagged `outfit_limit_bottom` shows "An outfit can have at most 1 bottom. Deselect one to pick another.", and that "E2E Save Shorts" is disabled.<br>Click "E2E Save Jeans" again to deselect it, and check that "E2E Save Shorts" is enabled. |
+    | 3c. Another of the user's outfits has exactly the same items. | `sameItemsAsAnotherOutfit_cantBeSavedAgain`: also save an outfit "E2E Existing Outfit" of "E2E Save Tee" and "E2E Save Jeans" through the back-end, then do steps 1-3. |
+    | 3c1. "Save outfit" stays disabled, with "You already have an outfit with these items: “(outfit's name)”." | Check that the save button is disabled and that "You already have an outfit with these items: “E2E Existing Outfit”." is displayed.<br>Check that the back-end has no outfit other than "E2E Existing Outfit". |
+    | 4a. The outfit can't be saved (no network, or the server is unavailable). | `noConnection_keepsTheOutfitToSaveAgain`: do steps 1-3, then turn off the emulator's Wi-Fi and mobile data and wait until the back-end can't be reached.<br>Click the save button. |
+    | 4a1. The app shows the reason under the outfit's items, for example "Couldn't reach the server. Check your connection and try again.", and keeps the outfit open, so the user can tap "Save outfit" again. | Wait up to 10 seconds for "Couldn't reach the server. Check your connection and try again.", and check that "New outfit" and the name "E2E Saved Outfit" are still displayed.<br>Turn the Wi-Fi and mobile data back on, and click the save button again.<br>Check step 5 as in `buildingAnOutfit_savesItFirstInTheList`. |
+
+  - **Test Logs:** see the [Create Outfit test logs](#create-outfit-test-logs) after Browse Past Outfits.
+
+- **Use Case: Browse Past Outfits**
+
+  **Main success scenario**
+  1. The user opens the Outfits tab.
+  2. The app shows the user's saved outfits, newest first, each with its name and the photos of its items.
+  3. The user taps an outfit.
+  4. The app opens it, with its name and its items picked among the user's clothes.
+  5. The user changes its name or items and taps "Save changes", or taps "Delete outfit" and confirms with "Delete" ("Delete this outfit?", "Its clothes stay in your closet.").
+  6. The app shows the outfit list with the changed outfit, or without the deleted one. A deleted outfit's clothes stay in the closet.
+
+  **Failure scenarios**
+  - 2a. The outfits can't be loaded (no network, or the server is unavailable).
+    - 2a1. The app shows "Couldn't load your outfits" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and a "Try again" button.
+    - 2a2. The user taps "Try again" and the app repeats step 2.
+  - 5a. The user clears the name or unpicks every item.
+    - 5a1. "Save changes" is disabled, with "Give the outfit a name and pick at least one item."
+  - 5b. The outfit was deleted in the meantime, for example on the user's other device.
+    - 5b1. The app shows "This outfit no longer exists." and the outfit stays open.
+  - 5c. The user taps "Cancel" instead of "Delete".
+    - 5c1. The outfit stays open, and stays in the list.
+
+  Changes to an outfit's items follow the same category limits and duplicate check as a new outfit, in the same editor; those failures are tested under Save Outfits (3b and 3c).
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens the Outfits tab. | Each test adds "E2E Outfit Tee" (a top), "E2E Outfit Jeans" and "E2E Outfit Shorts" (bottoms) to the tester's closet, and saves an outfit "E2E Past Outfit" of the tee and the jeans.<br>Open the app, click "Outfits" in the bottom navigation bar, and check that "My Outfits" is displayed. |
+    | 2. The app shows the user's saved outfits, newest first, each with its name and the photos of its items. | Wait up to 10 seconds for an outfit card (tagged `outfit_card`) named "E2E Past Outfit", and check that it is the first card. |
+    | 3. The user taps an outfit. | Click the card "E2E Past Outfit". |
+    | 4. The app opens it, with its name and its items picked among the user's clothes. | Check that "Edit outfit" is displayed and that the field tagged `outfit_name` shows "E2E Past Outfit".<br>Check that the items (tagged `outfit_item_choice`) "E2E Outfit Tee" and "E2E Outfit Jeans" are selected, and "E2E Outfit Shorts" is not. |
+    | 5. The user changes its name or items and taps "Save changes", or taps "Delete outfit" and confirms with "Delete" ("Delete this outfit?", "Its clothes stay in your closet."). | `editingAnOutfit_savesItsNewNameAndItems`: replace the name with "E2E Renamed Outfit", click "E2E Outfit Jeans" and "E2E Outfit Shorts", and click "Save changes".<br><br>`deletingAnOutfit_keepsItsClothesInTheCloset`: scroll to "Delete outfit" and click it, check that "Delete this outfit?" and "Its clothes stay in your closet." are displayed, and click "Delete". |
+    | 6. The app shows the outfit list with the changed outfit, or without the deleted one. A deleted outfit's clothes stay in the closet. | `editingAnOutfit_savesItsNewNameAndItems`: wait for "Edit outfit" to close, check that the card "E2E Renamed Outfit" is displayed and that no card is "E2E Past Outfit".<br>Check that the back-end's outfit has the new name and the tee and the shorts.<br><br>`deletingAnOutfit_keepsItsClothesInTheCloset`: wait for "Edit outfit" to close, and check that no card is "E2E Past Outfit" and that the back-end no longer has the outfit.<br>Check that the back-end's closet still has the tee and the jeans, click "Closet", and check that their cards (tagged `closet_item`) are displayed. |
+    | 2a. The outfits can't be loaded (no network, or the server is unavailable). | `outfitsThatCantLoad_canBeLoadedAgainOnceOnline`: turn off the emulator's Wi-Fi and mobile data and wait until the back-end can't be reached.<br>Open the app and click "Outfits". |
+    | 2a1. The app shows "Couldn't load your outfits" with the reason, for example "Couldn't reach the server. Check your connection and try again.", and a "Try again" button. | Wait up to 10 seconds for "Couldn't load your outfits", and check that "Couldn't reach the server. Check your connection and try again." is displayed. |
+    | 2a2. The user taps "Try again" and the app repeats step 2. | Turn the Wi-Fi and mobile data back on, and click "Try again".<br>Wait up to 10 seconds for the card "E2E Past Outfit", and check that it is the first card. |
+    | 5a. The user clears the name or unpicks every item. | `outfitWithoutANameOrItems_cantBeSaved`: do steps 1-4, clear the name field, and check that the button tagged `save_outfit_button` is disabled.<br>Type "E2E Past Outfit" again, then click "E2E Outfit Tee" and "E2E Outfit Jeans" to unpick them. |
+    | 5a1. "Save changes" is disabled, with "Give the outfit a name and pick at least one item." | Check that the save button is disabled and that "Give the outfit a name and pick at least one item." is displayed.<br>Click "Back", and check that the back-end's outfit still has the tee and the jeans. |
+    | 5b. The outfit was deleted in the meantime, for example on the user's other device. | `outfitDeletedOnAnotherDevice_cantBeSaved`: do steps 1-4, then delete the outfit through the back-end, as the tester's other device would.<br>Add " 2" to the name and click "Save changes". |
+    | 5b1. The app shows "This outfit no longer exists." and the outfit stays open. | Wait up to 10 seconds for "This outfit no longer exists.", and check that "Edit outfit" is still displayed. |
+    | 5c. The user taps "Cancel" instead of "Delete". | `cancellingTheDelete_keepsTheOutfit`: do steps 1-4, click "Delete outfit", then "Cancel". |
+    | 5c1. The outfit stays open, and stays in the list. | Wait for "Delete this outfit?" to close, and check that "Edit outfit" is still displayed.<br>Click "Back", check that the card "E2E Past Outfit" is displayed, and that the back-end still has the outfit. |
+
+  - <a id="create-outfit-test-logs"></a>**Test Logs** (Generate Daily Outfit, Save Outfits and Browse Past Outfits):
     ```
     > Task :app:connectedDebugAndroidTest
-    Starting 3 tests on Pixel_API_35(AVD) - 15
-    Pixel_API_35(AVD) - 15 Tests 0/3 completed. (0 skipped) (0 failed)
-    Pixel_API_35(AVD) - 15 Tests 1/3 completed. (0 skipped) (0 failed)
-    Pixel_API_35(AVD) - 15 Tests 2/3 completed. (0 skipped) (0 failed)
-    Finished 3 tests on Pixel_API_35(AVD) - 15
-    BUILD SUCCESSFUL in 2m 1s
+    Starting 15 tests on Pixel_9(AVD) - 16
+    Pixel_9(AVD) - 16 Tests 1/15 completed. (0 skipped) (0 failed)
+    ...
+    Pixel_9(AVD) - 16 Tests 14/15 completed. (0 skipped) (0 failed)
+    Finished 15 tests on Pixel_9(AVD) - 16
+    BUILD SUCCESSFUL in 4m
 
-    com.example.cpen321application.e2e.GenerateOutfitTest (Pixel emulator, API 35, deployed back-end):
-      regenerating_showsAnotherOutfitWithoutSavingTheFirst              PASSED (49.71 s)
-      noCleanBottom_showsWhatIsMissing                                  PASSED (20.63 s)
-      generatingAnOutfit_showsItWithTheWeatherAndSavesIt                PASSED (20.67 s)
+    Pixel 9 emulator, API 36, deployed back-end:
+    com.example.cpen321application.e2e.GenerateOutfitTest
+      generatingAnOutfit_showsItWithTheWeatherAndSavesIt              PASSED (11.19 s)
+      regenerating_showsAnotherOutfitWithoutSavingTheFirst            PASSED (13.89 s)
+      noCleanBottom_showsWhatIsMissing                                PASSED (10.32 s)
+    com.example.cpen321application.e2e.SaveOutfitTest
+      buildingAnOutfit_savesItFirstInTheList                          PASSED (10.80 s)
+      savingAGeneratedOutfit_savesItFirstInTheList                    PASSED (16.95 s)
+      outfitWithoutANameOrItems_cantBeSaved                           PASSED (13.21 s)
+      fullCategory_cantTakeAnotherItem                                PASSED (17.70 s)
+      sameItemsAsAnotherOutfit_cantBeSavedAgain                       PASSED (13.17 s)
+      noConnection_keepsTheOutfitToSaveAgain                          PASSED (21.05 s)
+    com.example.cpen321application.e2e.BrowseOutfitsTest
+      editingAnOutfit_savesItsNewNameAndItems                         PASSED (10.76 s)
+      deletingAnOutfit_keepsItsClothesInTheCloset                     PASSED (13.90 s)
+      outfitsThatCantLoad_canBeLoadedAgainOnceOnline                  PASSED (17.63 s)
+      outfitWithoutANameOrItems_cantBeSaved                           PASSED (12.17 s)
+      outfitDeletedOnAnotherDevice_cantBeSaved                        PASSED (10.58 s)
+      cancellingTheDelete_keepsTheOutfit                              PASSED (10.77 s)
     ```
 
 - **Use Case: Create Outfits in a Room**
@@ -504,3 +829,271 @@ The test finds the rooms screens' elements by the test tags `create_room`, `room
     | 4a1. The app shows the notice "(member's name) left the room." in the chat, and the room continues for the remaining members. | Wait up to 3 minutes for the notice "(User B's name) left the room."<br>Send "Still here" and wait for it to be present in the chat. |
 
   - **Test Logs:** To be added after the next two-tester run. The test compiles against the current app, but it hasn't been run since rooms changed to use the host's closet, because it needs a second team member acting as User B.
+
+- **Use Case: Add People in Friendlist**
+
+  **Main success scenario**
+  1. The user opens Profile and taps their friends.
+  2. The app shows the Friends screen: a field to add a friend by email, and the tabs Friends, Requests and Sent.
+  3. The user types another user's email and taps "Send".
+  4. The app shows "Friend request sent to (name)." and lists the request under Sent until it's answered.
+  5. A request another user sent the user is listed under Requests, and the user taps "Accept".
+  6. The app shows "You and (name) are now friends." and lists them under Friends.
+
+  **Failure scenarios**
+  - 3a. No user has that email, it's the user's own email, or they are already friends.
+    - 3a1. The app shows "No user has that email", "You can't send yourself a friend request" or "You are already friends", and no request is sent.
+  - 4a. The user taps "Cancel" on a request under Sent.
+    - 4a1. The request is removed.
+  - 5a. The user taps "Decline" on a request under Requests.
+    - 5a1. The request is removed, and they don't become friends.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens Profile and taps their friends. | Open the app, click "Profile" in the top bar and then in its menu, and click the card tagged `friends_card`. |
+    | 2. The app shows the Friends screen: a field to add a friend by email, and the tabs Friends, Requests and Sent. | Check that "Friends" and the field tagged `add_friend_email` are displayed. |
+    | 3. The user types another user's email and taps "Send". | `requestsCanBeSentCancelledDeclinedAndAccepted` (with User B): first remove User B as a friend and any request between them through the back-end.<br>Type User B's email and click "Send". |
+    | 4. The app shows "Friend request sent to (name)." and lists the request under Sent until it's answered. | Wait for "Friend request sent to (User B's name).", click the "Sent" tab, and check that a row tagged `outgoing_request` shows User B's email.<br>Check that the back-end has one request between them. |
+    | 4a. The user taps "Cancel" on a request under Sent. | Click "Cancel" in User B's row. |
+    | 4a1. The request is removed. | Wait for the row to disappear, and check that the back-end has no request between them. |
+    | 5a. The user taps "Decline" on a request under Requests. | User B sends User A a friend request; wait up to 3 minutes for it.<br>Reopen the app and the Friends screen, check that a row tagged `incoming_request` shows User B's email, and click "Decline" in it. |
+    | 5a1. The request is removed, and they don't become friends. | Wait for the row to disappear, and check that the back-end has no request between them and that User B isn't a friend. |
+    | 5. A request another user sent the user is listed under Requests, and the user taps "Accept". | User B sends User A a request again; wait for it.<br>Reopen the app and the Friends screen, and click "Accept" in User B's row. |
+    | 6. The app shows "You and (name) are now friends." and lists them under Friends. | Wait for "You and (User B's name) are now friends.", click the "Friends" tab, and check that a row tagged `friend_row` shows User B's email.<br>Check that the back-end has User B as a friend. |
+    | 3a. No user has that email, it's the user's own email, or they are already friends. | `unknownEmail_saysNoOneHasIt`: type an email nobody has (`nobody.e2e.<time>@example.com`) and click "Send".<br>`ownEmail_cantBeAdded`: type the tester's own email and click "Send".<br>`existingFriend_cantBeAddedAgain`: type a friend's email and click "Send". |
+    | 3a1. The app shows "No user has that email", "You can't send yourself a friend request" or "You are already friends", and no request is sent. | Wait for the matching message.<br>For the friend: check that there is no row under Sent for them, and that they are still listed under Friends. |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Remove People from Friendlist**
+
+  **Main success scenario**
+  1. The user opens their friends (Profile > Friends).
+  2. The user taps the menu next to a friend, then "Remove friend".
+  3. The app asks "Remove (name)?", explaining that they'll stop seeing each other's posts and can't invite each other to rooms.
+  4. The user taps "Remove".
+  5. The app shows "Removed (name) from your friends." and they are no longer listed.
+
+  **Failure scenarios**
+  - 4a. The user taps "Keep".
+    - 4a1. The friend stays in the list.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens their friends (Profile > Friends). | Open the app and the Friends screen, click the "Friends" tab, and wait for the friend's row (tagged `friend_row`). |
+    | 2. The user taps the menu next to a friend, then "Remove friend". | Click "More options for (name)", then "Remove friend". |
+    | 3. The app asks "Remove (name)?", explaining that they'll stop seeing each other's posts and can't invite each other to rooms. | Check that "Remove (name)?" and the explanation are displayed. |
+    | 4. The user taps "Remove". | `removingAFriend_takesThemOffTheList` (with User B as the friend): click the button tagged `confirm_remove_friend`. |
+    | 5. The app shows "Removed (name) from your friends." and they are no longer listed. | Wait for "Removed (User B's name) from your friends." and for their row to disappear, and check that the back-end no longer has them as a friend.<br>Afterwards, send User B a new request, which User B accepts. |
+    | 4a. The user taps "Keep". | `keepingAFriend_leavesThemOnTheList` (with the tester's first friend): click "Keep". |
+    | 4a1. The friend stays in the list. | Wait for the dialog to close, check that the friend's row is still displayed, that "Removed (name) from your friends." isn't, and that the back-end still has them as a friend. |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Post Daily Outfits**
+
+  **Main success scenario**
+  1. The user opens the Social tab and taps "Post Outfit".
+  2. The app asks whether to take a photo or choose one from the gallery.
+  3. The user chooses a photo.
+  4. The app shows the photo with an optional caption field.
+  5. The user writes a caption.
+  6. The user taps "Share".
+  7. The post appears first in the feed, marked as the user's, with no likes yet.
+
+  **Failure scenarios**
+  - 3a. The user closes the gallery without choosing a photo.
+    - 3a1. Nothing is posted.
+  - 6a. The user taps "Cancel" instead.
+    - 6a1. Nothing is posted.
+  - 6b. The post can't be shared (no network, or the server is unavailable).
+    - 6b1. The app shows the reason in the post dialog and keeps it open, so the user can tap "Share" again.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens the Social tab and taps "Post Outfit". | Add `shirt.jpg` to the photo library. Open the app, click "Social", then the button tagged `create_post_button`. |
+    | 2. The app asks whether to take a photo or choose one from the gallery. | Check that "Share today's outfit" and "Take photo" are displayed, and click "Choose from gallery". |
+    | 3. The user chooses a photo. | With UI Automator, select the newest photo in the photo picker. |
+    | 4. The app shows the photo with an optional caption field. | Wait for the post dialog's Share button (tagged `submit_post_button`), and check that "Selected outfit preview" is displayed. |
+    | 5. The user writes a caption. | Type "E2E outfit of the day" in the field tagged `post_caption_input`. |
+    | 6. The user taps "Share". | `sharingAPhoto_showsItFirstInTheFeed`: click the Share button. |
+    | 7. The post appears first in the feed, marked as the user's, with no likes yet. | Wait for the dialog to close. Check that the first post (tagged `social_post_card`) shows the caption, "(You)" and "Be the first to like", and that the back-end has exactly one new post by the tester, with that caption. |
+    | 3a. The user closes the gallery without choosing a photo. | `closingThePhotoPicker_sharesNothing`: do steps 1-2, then press Back in the photo picker. |
+    | 3a1. Nothing is posted. | Check that the "Post Outfit" button is displayed, that there is no post dialog, and that the back-end has no new post. |
+    | 6a. The user taps "Cancel" instead. | `cancellingThePost_sharesNothing`: do steps 1-5, then click "Cancel". |
+    | 6a1. Nothing is posted. | Wait for the dialog to close, and check that the back-end has no new post. |
+    | 6b. The post can't be shared (no network, or the server is unavailable). | `noConnection_keepsThePostToShareAgain`: do steps 1-5, turn off the emulator's Wi-Fi and mobile data, and click Share. |
+    | 6b1. The app shows the reason in the post dialog and keeps it open, so the user can tap "Share" again. | Wait for "Couldn't reach the server. Check your connection and try again." and check that the dialog is still open.<br>Turn the network back on, click Share again, wait for the dialog to close, and check that the back-end has the post. |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Like Your Friend's Outfits**
+
+  **Main success scenario**
+  1. The user opens the Social tab.
+  2. The app shows today's posts from the user and their friends, each with its number of likes.
+  3. The user taps the like button on a friend's post.
+  4. The post shows the like ("1 like"), and the button becomes "Unlike".
+  5. The user taps "Unlike".
+  6. The post goes back to "Be the first to like".
+
+  **Failure scenarios**
+  - 3a. The like can't be saved (no network).
+    - 3a1. The app shows "Couldn't reach the server. Check your connection and try again." and the post is unchanged.
+  - 3b. The post was deleted or has expired.
+    - 3b1. The app shows "This post is no longer available or has expired."
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens the Social tab. | If User B has no post with the caption "E2E post from User B" today, User B shares one; wait up to 3 minutes for it.<br>Open the app and click "Social". |
+    | 2. The app shows today's posts from the user and their friends, each with its number of likes. | Wait for the post (tagged `social_post_card`) with User B's caption, and check that it shows "Be the first to like". |
+    | 3. The user taps the like button on a friend's post. | `likingAFriendsPost_countsTheLikeUntilItsTakenBack`: click the button tagged `like_post_button` labelled "Like" on User B's post. |
+    | 4. The post shows the like ("1 like"), and the button becomes "Unlike". | Wait for the button to be labelled "Unlike", check that the post shows "1 like", and that the back-end has the post as liked by the tester. |
+    | 5. The user taps "Unlike". | Click "Unlike". |
+    | 6. The post goes back to "Be the first to like". | Wait for the button to be labelled "Like", check that the post shows "Be the first to like", and that the back-end has no likes on it. |
+    | 3a. The like can't be saved (no network). | `noConnection_leavesTheLikeUnchanged`: do steps 1-2, turn off the emulator's Wi-Fi and mobile data, and click "Like". |
+    | 3a1. The app shows "Couldn't reach the server. Check your connection and try again." and the post is unchanged. | Wait for the message, click "OK", and check that the post still shows "Be the first to like". Turn the network back on, and check that the back-end has the post as not liked. |
+    | 3b. The post was deleted or has expired. | `postRemovedByItsAuthor_cantBeLiked`: do steps 1-2, then User B deletes the post; wait for it. Click "Like". |
+    | 3b1. The app shows "This post is no longer available or has expired." | Wait for the message and click "OK". |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Create a Room**
+
+  **Main success scenario**
+  1. The user opens Rooms and taps "Create room".
+  2. The app asks for the room's name and which friends to invite.
+  3. The user types a name and picks at least one friend.
+  4. The user taps "Create".
+  5. The new room opens, with its chat and shared outfit, and the user as its host.
+  6. Back on the Rooms screen, the room is listed first, with its members and when it expires.
+
+  **Failure scenarios**
+  - 1a. The user has no friends to invite: see Create Outfits in a Room, failure 1a (`JoinRoomTest.noFriends_explainsHowToAddOne`).
+  - 3a. The name is empty or no friend is picked.
+    - 3a1. "Create" stays disabled.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens Rooms and taps "Create room". | Open the app, click "Rooms" in the top bar, and click the button tagged `create_room`. |
+    | 2. The app asks for the room's name and which friends to invite. | Check that the field tagged `room_name_field`, "Invite friends" and the checkbox (tagged `friend_checkbox`) next to the tester's first friend are displayed, and that "Create" is disabled. |
+    | 3. The user types a name and picks at least one friend. | `creatingARoom_opensItAndListsItFirst`: type "E2E Created Room" and check the friend's box. |
+    | 4. The user taps "Create". | Click "Create". |
+    | 5. The new room opens, with its chat and shared outfit, and the user as its host. | Wait for the room to connect (the field tagged `chat_input` is shown and the banner tagged `reconnecting_banner` isn't). Check that "E2E Created Room", "Shared outfit", the button tagged `add_board_item` and, for the host, the one tagged `save_room_outfit` are displayed.<br>Check that the back-end has one more room with that name, hosted by the tester, with the friend as a member. |
+    | 6. Back on the Rooms screen, the room is listed first, with its members and when it expires. | Click "Back", and check that the first room card (tagged `room_item`) shows "E2E Created Room", the friend's name and "Expires in 1 day". |
+    | 3a. The name is empty or no friend is picked. | `roomWithoutANameOrFriend_cantBeCreated`: type the name and check that "Create" is disabled; check the friend's box and check that it is enabled; clear the name. |
+    | 3a1. "Create" stays disabled. | Check that "Create" is disabled, click "Cancel", and check that the back-end has no new room. |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Join a Room**
+
+  **Main success scenario**
+  1. The user opens Rooms.
+  2. The app lists the rooms they belong to, with when each expires.
+  3. The user taps a room.
+  4. The app shows the room's chat and shared outfit board, connected live.
+
+  **Failure scenarios**
+  - 2a. The rooms can't be loaded (no network).
+    - 2a1. The app shows "Couldn't reach the server. Check your connection and try again." with "Try again".
+    - 2a2. The user taps "Try again" and the app repeats step 2.
+  - 4a. The connection to the room is lost.
+    - 4a1. The app shows "Reconnecting…" and disables sending and adding items until the connection is back.
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens Rooms. | Each test creates a room "E2E Joined Room" with the tester's first friend through the back-end. Open the app and click "Rooms" in the top bar. |
+    | 2. The app lists the rooms they belong to, with when each expires. | Wait for a room card (tagged `room_item`) named "E2E Joined Room", and check that it shows "Expires in 1 day". |
+    | 3. The user taps a room. | `openingARoom_showsItsBoardAndChat`: click the room card. |
+    | 4. The app shows the room's chat and shared outfit board, connected live. | Wait for the room to connect, and check that "E2E Joined Room", "Shared outfit" and the buttons tagged `add_board_item` and `save_room_outfit` are displayed. |
+    | 2a. The rooms can't be loaded (no network). | `roomsThatCantLoad_canBeLoadedAgainOnceOnline`: turn off the emulator's Wi-Fi and mobile data, open the app and click "Rooms". |
+    | 2a1. The app shows "Couldn't reach the server. Check your connection and try again." with "Try again". | Wait for the message. |
+    | 2a2. The user taps "Try again" and the app repeats step 2. | Turn the network back on, click "Try again", and do the checks of step 2. |
+    | 4a. The connection to the room is lost. | `lostConnection_disablesTheRoomUntilItsBack`: do steps 1-4, then turn off the emulator's Wi-Fi and mobile data. |
+    | 4a1. The app shows "Reconnecting…" and disables sending and adding items until the connection is back. | Wait up to 30 seconds for the banner tagged `reconnecting_banner` showing "Reconnecting…", type a message, and check that the send button and the add button are disabled.<br>Turn the network back on, wait up to 30 seconds for the banner to disappear, and check that both buttons are enabled. |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Leave a Room**
+
+  **Main success scenario**
+  1. The user is in a room.
+  2. The user taps "Back".
+  3. The app returns to the Rooms screen, where the room stays listed until it expires. The other members see "(name) left the room." (tested by `JoinRoomTest`, Create Outfits in a Room failure 4a).
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user is in a room. | `leavingARoom_keepsItInTheListUntilItExpires`: create a room "E2E Left Room" with the tester's first friend through the back-end. Open the app, click "Rooms", click the first room card (named "E2E Left Room"), and wait for the room to connect. |
+    | 2. The user taps "Back". | Click "Back". |
+    | 3. The app returns to the Rooms screen, where the room stays listed until it expires. | Check that the button tagged `create_room` is displayed and that the first room card shows "E2E Left Room" and "Expires in 1 day". Check that the back-end still lists the room for the tester, with the same expiry. |
+
+  - **Test Logs:** see the [Friends and Social test logs](#friends-and-social-test-logs) after Browse Room Owner's Outfit.
+
+- **Use Case: Browse Room Owner's Outfit**
+
+  **Main success scenario**
+  1. The user opens a room a friend hosts.
+  2. The app shows the room with the shared outfit made from the host's clothes.
+  3. The user sees the items on the shared outfit; only the host can save it.
+  4. The user taps the add button.
+  5. The app lists the rest of the host's closet ("Add from (host)'s closet").
+
+  - **Expected Behaviors:**
+
+    | **Scenario Steps** | **Test Case Steps** |
+    | ------------------ | ------------------- |
+    | 1. The user opens a room a friend hosts. | `roomFromAFriendsCloset_showsTheirOutfitAndCloset` (with User B): User B creates a room "E2E Room by User B" with User A and adds clothes to its shared outfit; wait up to 3 minutes for it.<br>Open the app, click "Rooms", and click the newest card named "E2E Room by User B". |
+    | 2. The app shows the room with the shared outfit made from the host's clothes. | Wait for the room to connect. |
+    | 3. The user sees the items on the shared outfit; only the host can save it. | Check that there are as many items (tagged `board_item`) as the back-end's room has, each showing its name, and that there is no button tagged `save_room_outfit`. |
+    | 4. The user taps the add button. | Click the button tagged `add_board_item`. |
+    | 5. The app lists the rest of the host's closet ("Add from (host)'s closet"). | Check that "Add from (User B's name)'s closet" is displayed with at least one item (tagged `closet_picker_item`), then click "Close". |
+
+  - <a id="friends-and-social-test-logs"></a>**Test Logs** (Add People in Friendlist, Remove People from Friendlist, Post Daily Outfits, Like Your Friend's Outfits, Create a Room, Join a Room, Leave a Room and Browse Room Owner's Outfit), run with the tester alone, so the tests that need User B were skipped:
+    ```
+    > Task :app:connectedDebugAndroidTest
+    Pixel 9 emulator, API 36, deployed back-end:
+    com.example.cpen321application.e2e.AddFriendTest
+      unknownEmail_saysNoOneHasIt                                       PASSED (17.84 s)
+      ownEmail_cantBeAdded                                              PASSED (17.58 s)
+      existingFriend_cantBeAddedAgain                                   PASSED (29.78 s)
+      requestsCanBeSentCancelledDeclinedAndAccepted                     SKIPPED (needs User B)
+    com.example.cpen321application.e2e.RemoveFriendTest
+      keepingAFriend_leavesThemOnTheList                                PASSED (22.36 s)
+      removingAFriend_takesThemOffTheList                               SKIPPED (needs User B)
+    com.example.cpen321application.e2e.PostOutfitTest
+      sharingAPhoto_showsItFirstInTheFeed                               PASSED (28.05 s)
+      closingThePhotoPicker_sharesNothing                               PASSED (19.17 s)
+      cancellingThePost_sharesNothing                                   PASSED (26.88 s)
+      noConnection_keepsThePostToShareAgain                             PASSED (40.49 s)
+    com.example.cpen321application.e2e.LikePostTest
+      likingAFriendsPost_countsTheLikeUntilItsTakenBack                 SKIPPED (needs User B)
+      noConnection_leavesTheLikeUnchanged                               SKIPPED (needs User B)
+      postRemovedByItsAuthor_cantBeLiked                                SKIPPED (needs User B)
+    com.example.cpen321application.e2e.CreateRoomTest
+      creatingARoom_opensItAndListsItFirst                              PASSED (18.93 s)
+      roomWithoutANameOrFriend_cantBeCreated                            PASSED (19.30 s)
+    com.example.cpen321application.e2e.OpenRoomTest
+      openingARoom_showsItsBoardAndChat                                 PASSED (13.19 s)
+      roomsThatCantLoad_canBeLoadedAgainOnceOnline                      PASSED (19.78 s)
+      lostConnection_disablesTheRoomUntilItsBack                        PASSED (41.99 s)
+    com.example.cpen321application.e2e.LeaveRoomTest
+      leavingARoom_keepsItInTheListUntilItExpires                       PASSED (12.75 s)
+    com.example.cpen321application.e2e.BrowseRoomOutfitTest
+      roomFromAFriendsCloset_showsTheirOutfitAndCloset                  SKIPPED (needs User B)
+    ```
+    The tests marked "needs User B" still need a run with a second tester, like `JoinRoomTest`.
