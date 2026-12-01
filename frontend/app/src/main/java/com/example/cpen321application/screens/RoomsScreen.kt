@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -254,7 +255,8 @@ private fun SharedItemsPicker(closetItems: List<ClothingItem>, shared: Set<Strin
                     onCheckedChange = { onChange(if (it) shared + item.id else shared - item.id) },
                     modifier = Modifier.testTag(SHARED_ITEM_CHECKBOX_TAG),
                 )
-                Text(item.name)
+                ClothingThumbnail(item, Modifier.size(40.dp))
+                Text(item.name, modifier = Modifier.padding(start = 12.dp))
             }
         }
     }
