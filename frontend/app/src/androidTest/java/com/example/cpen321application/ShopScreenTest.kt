@@ -25,10 +25,14 @@ import com.example.cpen321application.data.ClothingRepositoryException
 import com.example.cpen321application.fakes.FakeRecommendationRepository
 import com.example.cpen321application.model.ClothingCategory
 import com.example.cpen321application.model.ClothingItem
+import com.example.cpen321application.model.Gap
+import com.example.cpen321application.model.GapKind
 import com.example.cpen321application.model.Recommendations
 import com.example.cpen321application.model.ShopDepartment
 import com.example.cpen321application.model.StoreItem
+import com.example.cpen321application.screens.GAP_EXPLANATION_TAG
 import com.example.cpen321application.screens.GAP_HEADING_TAG
+import com.example.cpen321application.screens.GAP_PAIRED_ITEM_TAG
 import com.example.cpen321application.screens.PAIRED_ITEM_TAG
 import com.example.cpen321application.screens.SHOP_LOADING_TAG
 import com.example.cpen321application.screens.STORE_ITEM_CARD_TAG
@@ -57,8 +61,9 @@ class ShopScreenTest {
         reason = "No shoes in your closet",
         pairsWith = listOf(hoodie, jeans),
     )
+    private val shoesGap = Gap(boots.reason, GapKind.Missing, listOf(hoodie, jeans))
     private val openedLinks = mutableListOf<String>()
-    private val repository = FakeRecommendationRepository(Recommendations(listOf(boots.reason), listOf(boots)))
+    private val repository = FakeRecommendationRepository(Recommendations(listOf(shoesGap), listOf(boots)))
     private var closet by mutableStateOf(listOf(hoodie, jeans))
 
     private fun showShop() {
@@ -88,6 +93,29 @@ class ShopScreenTest {
         composeRule.onNodeWithText("$120.00").assertIsDisplayed()
         composeRule.onNodeWithText("No shoes in your closet").assertIsDisplayed()
         composeRule.onNodeWithTag(SHOP_LOADING_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun eachGapSaysWhyItWasFoundAndShowsWhatItPairsWith() {
+        val outfitsGap = Gap("Navy casual pants would let you make 15 more outfits", GapKind.Outfits, listOf(hoodie))
+        repository.result = Recommendations(listOf(shoesGap, outfitsGap), listOf(boots))
+        showShop()
+
+        composeRule.onAllNodesWithTag(GAP_EXPLANATION_TAG).assertCountEquals(2)
+        composeRule.onAllNodesWithTag(GAP_EXPLANATION_TAG)[0].assertTextEquals(GapKind.Missing.explanation)
+        composeRule.onAllNodesWithTag(GAP_EXPLANATION_TAG)[1].assertTextEquals(GapKind.Outfits.explanation)
+        // Shown on the gap itself, without tapping an item.
+        composeRule.onAllNodesWithTag(GAP_PAIRED_ITEM_TAG).assertCountEquals(3)
+    }
+
+    @Test
+    fun aGapOfAnUnknownKindShowsNoExplanation() {
+        repository.result = Recommendations(listOf(Gap(boots.reason, null, emptyList())), listOf(boots))
+        showShop()
+
+        composeRule.onNodeWithText(boots.reason).assertIsDisplayed()
+        composeRule.onAllNodesWithTag(GAP_EXPLANATION_TAG).assertCountEquals(0)
+        composeRule.onAllNodesWithTag(GAP_PAIRED_ITEM_TAG).assertCountEquals(0)
     }
 
     @Test
@@ -140,7 +168,12 @@ class ShopScreenTest {
     fun listsItemsUnderTheGapTheyFill() {
         val jacket = boots.copy(name = "Navy Jacket", link = "https://stores.example/jacket", reason = "No outerwear in your closet")
         val workGap = "Nothing to wear for work: you have no work tops or bottoms"
-        repository.result = Recommendations(listOf(boots.reason, jacket.reason, workGap), listOf(boots, jacket))
+        val gaps = listOf(
+            shoesGap,
+            Gap(jacket.reason, GapKind.Missing, emptyList()),
+            Gap(workGap, GapKind.Occasion, emptyList()),
+        )
+        repository.result = Recommendations(gaps, listOf(boots, jacket))
         showShop()
 
         composeRule.onAllNodesWithTag(GAP_HEADING_TAG).assertCountEquals(3)
@@ -154,7 +187,7 @@ class ShopScreenTest {
 
     @Test
     fun noMatchingItemsShowsTheGaps() {
-        repository.result = Recommendations(listOf("No shoes in your closet"), emptyList())
+        repository.result = Recommendations(listOf(shoesGap), emptyList())
         showShop()
 
         composeRule.onNodeWithText("No matching items are available right now").assertIsDisplayed()

@@ -3,6 +3,7 @@ package com.example.cpen321application
 import com.example.cpen321application.data.ClothingRepositoryException
 import com.example.cpen321application.data.deviceCountryCode
 import com.example.cpen321application.model.ClothingCategory
+import com.example.cpen321application.model.GapKind
 import com.example.cpen321application.model.ShopDepartment
 import com.example.cpen321application.network.BackendRecommendationRepository
 import com.example.cpen321application.network.RECOMMENDATIONS_UNAVAILABLE
@@ -48,8 +49,16 @@ class RecommendationApiTest {
             .put("reason", "No shoes in your closet")
             .put("pairsWith", JSONArray().put(closetItemJson("1", "top")).put(closetItemJson("2", "hat")))
 
-    private fun recommendationsJson(items: JSONArray = JSONArray().put(storeItemJson())) =
-        JSONObject().put("gaps", JSONArray().put("No shoes in your closet")).put("items", items).toString()
+    private fun gapJson(kind: String = "missing") =
+        JSONObject()
+            .put("reason", "No shoes in your closet")
+            .put("kind", kind)
+            .put("pairsWith", JSONArray().put(closetItemJson("1", "top")))
+
+    private fun recommendationsJson(
+        items: JSONArray = JSONArray().put(storeItemJson()),
+        gap: JSONObject = gapJson(),
+    ) = JSONObject().put("gaps", JSONArray().put(gap)).put("items", items).toString()
 
     private fun respond(status: Int, body: String = "") =
         server.enqueue(MockResponse().setResponseCode(status).setBody(body))
@@ -85,7 +94,10 @@ class RecommendationApiTest {
         assertEquals("GET", request.method)
         assertEquals("/recommendations?country=ca&department=mens", request.path)
         assertEquals("Bearer test-token", request.getHeader("Authorization"))
-        assertEquals(listOf("No shoes in your closet"), result.gaps)
+        val gap = result.gaps.single()
+        assertEquals("No shoes in your closet", gap.reason)
+        assertEquals(GapKind.Missing, gap.kind)
+        assertEquals(listOf("1"), gap.pairsWith.map { it.id })
         val item = result.items.single()
         assertEquals("Leather Boots", item.name)
         assertEquals("$120.00", item.price)
@@ -112,8 +124,22 @@ class RecommendationApiTest {
 
         val result = runBlocking { repository.getRecommendations(ShopDepartment.All, "ca") }
 
-        assertEquals(listOf("No shoes in your closet"), result.gaps)
+        assertEquals(listOf("No shoes in your closet"), result.gaps.map { it.reason })
         assertTrue(result.items.isEmpty())
+    }
+
+    @Test
+    fun getRecommendations_readsEveryGapKindAndLeavesOutAnUnknownOne() {
+        for (kind in GapKind.entries) {
+            respond(200, recommendationsJson(gap = gapJson(kind.apiValue)))
+            val result = runBlocking { repository.getRecommendations(ShopDepartment.All, "ca") }
+            assertEquals(kind, result.gaps.single().kind)
+        }
+        respond(200, recommendationsJson(gap = gapJson("seasonal")))
+
+        val result = runBlocking { repository.getRecommendations(ShopDepartment.All, "ca") }
+
+        assertNull(result.gaps.single().kind)
     }
 
     @Test

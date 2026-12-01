@@ -38,9 +38,9 @@ describe('Closet gap analysis', () => {
     // Expected output: tops, bottoms and shoes
     test('Lists the basics for an empty closet', () => {
       expect(analyzeClosetGaps([])).toEqual([
-        { category: 'top', color: 'white', style: 'casual', reason: 'No tops in your closet', pairsWith: [] },
-        { category: 'bottom', color: 'black', style: 'casual', reason: 'No bottoms in your closet', pairsWith: [] },
-        { category: 'shoes', color: 'white', style: 'casual', reason: 'No shoes in your closet', pairsWith: [] },
+        { category: 'top', color: 'white', style: 'casual', reason: 'No tops in your closet', kind: 'missing', pairsWith: [] },
+        { category: 'bottom', color: 'black', style: 'casual', reason: 'No bottoms in your closet', kind: 'missing', pairsWith: [] },
+        { category: 'shoes', color: 'white', style: 'casual', reason: 'No shoes in your closet', kind: 'missing', pairsWith: [] },
       ]);
       expect(MAX_CLOSET_GAPS).toBe(3);
     });
@@ -72,7 +72,7 @@ describe('Closet gap analysis', () => {
     test('Suggests a top when there are fewer tops than bottoms', () => {
       const closet = [...coveredCloset(), ...items(16, 'bottom'), ...items(6, 'top')];
 
-      expect(analyzeClosetGaps(closet)[0]).toMatchObject({ category: 'top', reason: 'Fewer tops than bottoms in your closet' });
+      expect(analyzeClosetGaps(closet)[0]).toMatchObject({ category: 'top', reason: 'Fewer tops than bottoms in your closet', kind: 'balance' });
     });
 
     // Input: 17 tops and 2 bottoms, plus shoes and a jacket
@@ -81,7 +81,7 @@ describe('Closet gap analysis', () => {
     test('Suggests a bottom when each has to go with too many tops', () => {
       const closet = [...items(17, 'top'), ...items(2, 'bottom'), item('shoes'), item('outerwear')];
 
-      expect(analyzeClosetGaps(closet)[0]).toMatchObject({ category: 'bottom', reason: 'Not many bottoms to wear with your 17 tops' });
+      expect(analyzeClosetGaps(closet)[0]).toMatchObject({ category: 'bottom', reason: 'Not many bottoms to wear with your 17 tops', kind: 'balance' });
     });
 
     // Input: 8 tops for 2 bottoms (exactly MAX_TOPS_PER_BOTTOM each), then 9
@@ -133,8 +133,8 @@ describe('Closet gap analysis', () => {
 
       expect(reasons(closet).join()).not.toContain('formal event');
       expect(analyzeClosetGaps(closet).slice(0, 2)).toMatchObject([
-        { category: 'top', style: 'business', reason: 'Nothing to wear for work: you have no work tops, bottoms or shoes' },
-        { category: 'top', style: 'sporty', reason: 'Nothing to wear for a workout: you have no workout tops, bottoms or shoes' },
+        { category: 'top', style: 'business', reason: 'Nothing to wear for work: you have no work tops, bottoms or shoes', kind: 'occasion' },
+        { category: 'top', style: 'sporty', reason: 'Nothing to wear for a workout: you have no workout tops, bottoms or shoes', kind: 'occasion' },
       ]);
     });
 
@@ -183,7 +183,9 @@ describe('Closet gap analysis', () => {
         color: 'blue',
         style: 'casual',
         reason: 'Your clothes are almost all neutrals: a blue casual top would add colour to 7 new outfits',
+        kind: 'neutrals',
       });
+      expect(gaps.slice(1).map(({ kind }) => kind)).toEqual(['outfits', 'outfits']);
       expect(gaps.slice(1).map(({ reason }) => reason)).toEqual([
         'A white casual top would let you make 7 more outfits',
         'A green casual top would let you make 7 more outfits',

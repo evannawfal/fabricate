@@ -21,6 +21,7 @@
 | 2026-11-26 | 4.1 | `POST /outfits` and `PATCH /outfits/{id}` limit how many items of each category an outfit can have (400), and reject an outfit with the same items as another of the user's outfits, even under a different name (409). Before, an outfit could have any number of tops and bottoms, and the same outfit could be saved twice (issues #192 and #195). The outfit editor stops picks at each limit and says why, warns about a duplicate before saving, and lists an outfit's own items first when editing it. |
 | 2026-11-26 | 4.1 | `POST /outfits/generate` returns outfits the avatar can wear: exactly one top and one bottom, no dress, and at most one outerwear piece, one pair of shoes and three accessories. Before, it could pick two tops, which the avatar can't show (issue #196). |
 | 2026-11-26 | 3.4, 4.1 | Like counts on the feed update live: the app reloads the feed with `GET /posts` every 5 seconds while it is open and in the foreground. Before, they only changed after a manual refresh (issue #187). We chose polling over a Socket.IO event because the sockets are only opened for rooms. |
+| 2026-12-01 | 3.5, 4.1 | Users couldn't tell why an item was recommended (issue #191). `GET /recommendations` now returns each gap as `{ reason, kind, pairsWith }`, where `kind` says why it was found. Use case 4 step 3: the Shop screen explains each gap in one sentence and shows the closet items it pairs with under the gap, not only after tapping an item. |
 
 ---
 
@@ -197,9 +198,9 @@ Each use case below has the same name as in the use case diagram. **Major** use 
 
 1. The user opens the Shop screen.
 2. The app shows a loading indicator while the closet is analyzed.
-3. The app displays recommended items from online stores, each with a photo and price, listed under the closet gap it fills (e.g. "No outerwear in your closet" or "Nothing to wear for a workout: you have no workout shoes").
+3. The app displays recommended items from online stores, each with a photo and price, listed under the closet gap it fills (e.g. "No outerwear in your closet" or "Nothing to wear for a workout: you have no workout shoes"). Under each gap, one sentence says why it was found (a missing category, too few tops or bottoms, an occasion the closet can't dress for, an all-neutral closet, or a piece that goes with many of the user's clothes), with photos of the closet items it pairs with.
 4. The user taps an item.
-5. The app shows the items in the user's closet that the recommendation pairs with, and a link to the item in the store.
+5. The app shows the item's details, the items in the user's closet that it pairs with, and a link to the item in the store.
 
 **Failure scenario(s)**:
 
@@ -325,7 +326,7 @@ Not included for CP1.
 5. **Recommendation Engine**
    - **Purpose**: Runs the closet gap analysis that finds items to buy, and searches online stores for items that fill the gaps.
    - **Interfaces**:
-     1. `GET /recommendations?country={code}&department={department}`, returns `{ gaps: List<String>, items: List<StoreItem> }`, where a `StoreItem` has `name`, `price`, `imageUrl`, `link`, `store`, `reason` (the gap it fills) and `pairsWith: List<ClothingItem>`
+     1. `GET /recommendations?country={code}&department={department}`, returns `{ gaps: List<Gap>, items: List<StoreItem> }`, where a `Gap` has `reason`, `kind` (`missing`, `balance`, `occasion`, `neutrals` or `outfits`, so the app can explain why it was found) and `pairsWith: List<ClothingItem>`, and a `StoreItem` has `name`, `price`, `imageUrl`, `link`, `store`, `reason` (the gap it fills) and `pairsWith: List<ClothingItem>`
         - **Purpose**: Analyzes the user's closet for gaps and returns matching items from online catalogs, each with the closet items it pairs with. `country` is a two-letter code from the device's region and defaults to `ca`. `department` is `mens` or `womens`, chosen on the Shop screen; leaving it out searches all clothing. Items in the wash bin count as part of the closet. Up to 3 gaps are found, most important first: a category the closet has none of (tops, bottoms, shoes or outerwear; accessories and dresses are never suggested), fewer tops than bottoms or more than 4 tops per bottom, an occasion (casual, work, workout or formal) the closet can't make an outfit for, a coloured top for a closet of almost only neutrals, and then the tops and bottoms that would make the most new outfits (a top, bottom and shoes whose colours and styles go together) with the clothes the user already has, with at most one of those in a neutral colour and no colour suggested twice. Each gap is searched for in a colour and style chosen to go with the user's clothes, and up to 4 store items are returned per gap. Returns 400 listing the missing categories if the closet doesn't include a top and a bottom, and 503 if the store search is unavailable.
 
 6. **Social & Rooms**

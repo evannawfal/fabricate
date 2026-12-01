@@ -2,6 +2,8 @@ package com.example.cpen321application.network
 
 import com.example.cpen321application.BuildConfig
 import com.example.cpen321application.data.RecommendationRepository
+import com.example.cpen321application.model.Gap
+import com.example.cpen321application.model.GapKind
 import com.example.cpen321application.model.Recommendations
 import com.example.cpen321application.model.ShopDepartment
 import com.example.cpen321application.model.StoreItem
@@ -48,8 +50,17 @@ private fun parseRecommendations(json: JSONObject): Recommendations {
     val gaps = json.getJSONArray("gaps")
     val items = json.getJSONArray("items")
     return Recommendations(
-        gaps = (0 until gaps.length()).map { gaps.getString(it) },
+        gaps = (0 until gaps.length()).map { parseGap(gaps.getJSONObject(it)) },
         items = (0 until items.length()).map { parseStoreItem(items.getJSONObject(it)) },
+    )
+}
+
+private fun parseGap(json: JSONObject): Gap {
+    val pairsWith = json.getJSONArray("pairsWith")
+    return Gap(
+        reason = json.getString("reason"),
+        kind = GapKind.fromApi(json.getString("kind")),
+        pairsWith = (0 until pairsWith.length()).mapNotNull { parseClothingItem(pairsWith.getJSONObject(it)) },
     )
 }
 
