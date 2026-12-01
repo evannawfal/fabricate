@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
@@ -20,6 +22,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cpen321application.data.Friend
 import com.example.cpen321application.data.Room
 import com.example.cpen321application.data.RoomsRepository
+import com.example.cpen321application.model.ClothingItem
 import com.example.cpen321application.viewmodel.RoomViewModel
 import com.example.cpen321application.viewmodel.RoomsUiState
 import com.example.cpen321application.viewmodel.RoomsViewModel
@@ -53,18 +57,22 @@ const val CREATE_ROOM_TAG = "create_room"
 const val ROOM_NAME_FIELD_TAG = "room_name_field"
 const val FRIEND_CHECKBOX_TAG = "friend_checkbox"
 const val ROOMS_LIST_TAG = "rooms_list"
+const val SHARE_WHOLE_CLOSET_TAG = "share_whole_closet"
+const val SHARE_SOME_ITEMS_TAG = "share_some_items"
+const val SHARED_ITEM_CHECKBOX_TAG = "shared_item_checkbox"
 
-/** The Rooms tab: the user's rooms, or the open room. */
+/** The Rooms tab: the user's rooms, or the open room. [closetItems] are what the user can share in a new room. */
 @Composable
 fun RoomsRoute(
     roomsRepository: RoomsRepository,
+    closetItems: List<ClothingItem>,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: RoomsViewModel = viewModel { RoomsViewModel(roomsRepository) }
     val state by viewModel.uiState.collectAsState()
     val openRoomId = state.openRoomId
     if (openRoomId == null) {
-        RoomsScreen(state, viewModel, modifier)
+        RoomsScreen(state, viewModel, closetItems, modifier)
         return
     }
     // Not a stored ViewModel: the room's socket must close as soon as the room does.
@@ -76,7 +84,12 @@ fun RoomsRoute(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RoomsScreen(state: RoomsUiState, viewModel: RoomsViewModel, modifier: Modifier) {
+private fun RoomsScreen(
+    state: RoomsUiState,
+    viewModel: RoomsViewModel,
+    closetItems: List<ClothingItem>,
+    modifier: Modifier,
+) {
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             if (state.isLoading) {
@@ -109,6 +122,7 @@ private fun RoomsScreen(state: RoomsUiState, viewModel: RoomsViewModel, modifier
     if (state.isCreating) {
         CreateRoomDialog(
             friends = state.friends,
+            closetItems = closetItems,
             isBusy = state.isBusy,
             error = state.error,
             onCreate = viewModel::createRoom,
@@ -152,19 +166,23 @@ fun expiryLabel(expiresAt: Instant, now: Instant = Instant.now()): String {
 @Composable
 private fun CreateRoomDialog(
     friends: List<Friend>,
+    closetItems: List<ClothingItem>,
     isBusy: Boolean,
     error: String?,
-    onCreate: (String, List<String>) -> Unit,
+    onCreate: (String, List<String>, List<String>?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf(setOf<String>()) }
+    // Null while the whole closet is shared.
+    var sharedItems by rememberSaveable { mutableStateOf<Set<String>?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Create room") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Scrolls so the closet items stay reachable while the keyboard is open.
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (friends.isEmpty()) {
                     Text(
                         "Rooms are for styling with friends. Send someone a friend request from your " +
@@ -179,7 +197,7 @@ private fun CreateRoomDialog(
                         modifier = Modifier.fillMaxWidth().testTag(ROOM_NAME_FIELD_TAG),
                     )
                     Text("Invite friends", style = MaterialTheme.typography.labelLarge)
-                    LazyColumn(Modifier.heightIn(max = 200.dp)) {
+                    LazyColumn(Modifier.heightIn(max = 160.dp)) {
                         items(friends, key = Friend::id) { friend ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
@@ -191,16 +209,53 @@ private fun CreateRoomDialog(
                             }
                         }
                     }
+                    SharedItemsPicker(closetItems, sharedItems, onChange = { sharedItems = it })
                 }
                 if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onCreate(name, selected.toList()) },
-                enabled = name.isNotBlank() && selected.isNotEmpty() && !isBusy,
+                onClick = { onCreate(name, selected.toList(), sharedItems?.toList()) },
+                enabled = name.isNotBlank() && selected.isNotEmpty() && sharedItems?.isEmpty() != true && !isBusy,
             ) { Text("Create") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+@Composable
+private fun SharedItemsPicker(closetItems: List<ClothingItem>, shared: Set<String>?, onChange: (Set<String>?) -> Unit) {
+    Text("Share from your closet", style = MaterialTheme.typography.labelLarge)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = shared == null,
+            onClick = { onChange(null) },
+            label = { Text("Whole closet") },
+            modifier = Modifier.testTag(SHARE_WHOLE_CLOSET_TAG),
+        )
+        FilterChip(
+            selected = shared != null,
+            onClick = { if (shared == null) onChange(emptySet()) },
+            label = { Text("Choose items") },
+            modifier = Modifier.testTag(SHARE_SOME_ITEMS_TAG),
+        )
+    }
+    if (shared == null) return
+    if (closetItems.isEmpty()) {
+        Text("Your closet is empty.")
+        return
+    }
+    LazyColumn(Modifier.heightIn(max = 200.dp)) {
+        items(closetItems, key = ClothingItem::id) { item ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = item.id in shared,
+                    onCheckedChange = { onChange(if (it) shared + item.id else shared - item.id) },
+                    modifier = Modifier.testTag(SHARED_ITEM_CHECKBOX_TAG),
+                )
+                Text(item.name)
+            }
+        }
+    }
 }

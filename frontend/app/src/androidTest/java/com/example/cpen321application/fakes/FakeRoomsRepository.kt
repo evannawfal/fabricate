@@ -31,14 +31,23 @@ class FakeRoomsRepository(
     val incoming = incoming.toMutableList()
     val outgoing = outgoing.toMutableList()
     var friendRequestError: String? = null
+    var lastSharedItemIds: List<String>? = null
 
     override suspend fun currentUserId() = "me"
 
     override suspend fun listRooms() = rooms.toList()
 
-    override suspend fun createRoom(name: String, friendIds: List<String>): Room {
+    override suspend fun createRoom(name: String, friendIds: List<String>, sharedItemIds: List<String>?): Room {
+        lastSharedItemIds = sharedItemIds
         val members = listOf(RoomMember("me", "Me")) + friends.filter { it.id in friendIds }.map { RoomMember(it.id, it.name) }
-        val room = Room("room-${rooms.size + 1}", name, members, hostId = "me", expiresAt = Instant.now() + Duration.ofDays(2))
+        val room = Room(
+            "room-${rooms.size + 1}",
+            name,
+            members,
+            hostId = "me",
+            expiresAt = Instant.now() + Duration.ofDays(2),
+            sharesWholeCloset = sharedItemIds == null,
+        )
         return room.also { rooms.add(0, it) }
     }
 
