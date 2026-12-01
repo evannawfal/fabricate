@@ -1,9 +1,5 @@
 package com.example.cpen321application.e2e
 
-import android.content.ContentValues
-import android.net.Uri
-import android.os.SystemClock
-import android.provider.MediaStore
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyDescendant
@@ -19,10 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import com.example.cpen321application.MainActivity
 import com.example.cpen321application.auth.SessionStore
 import com.example.cpen321application.model.ClothingCategory
@@ -31,12 +24,12 @@ import com.example.cpen321application.network.BackendClothingRepository
 import com.example.cpen321application.screens.CLOSET_ITEM_IMAGE_TAG
 import com.example.cpen321application.screens.CLOSET_ITEM_TAG
 import com.example.cpen321application.screens.UPLOAD_PROGRESS_TAG
+import com.example.cpen321application.support.GalleryPhotos
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -56,9 +49,9 @@ class UploadClothingTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
+    private val gallery = GalleryPhotos()
     private val sessionStore = SessionStore(context)
     private val closet = BackendClothingRepository(tokenProvider = { sessionStore.token.first() })
-    private val galleryPhotos = mutableListOf<Uri>()
 
     // The tester's closet before the test, so cleanUp removes only the items the test added, never
     // the tester's own. Null if it couldn't be read, in which case nothing is removed.
@@ -72,7 +65,7 @@ class UploadClothingTest {
 
     @After
     fun cleanUp() = runBlocking {
-        galleryPhotos.forEach { context.contentResolver.delete(it, null, null) }
+        gallery.removeAdded()
         if (itemsBefore != null) {
             addedItems().forEach { closet.deleteItem(it.id) }
         }
@@ -81,22 +74,6 @@ class UploadClothingTest {
     private suspend fun addedItems(): List<ClothingItem> {
         val idsBefore = requireNotNull(itemsBefore).map { it.id }.toSet()
         return closet.listItems().filterNot { it.id in idsBefore }
-    }
-
-    // The system photo picker only shows gallery photos. Dating the copy now makes it the newest
-    // photo, so it is the first one PICKER_PHOTO matches.
-    private fun addToGallery(assetName: String) {
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, assetName)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.DATE_TAKEN, System.currentTimeMillis())
-        }
-        val resolver = context.contentResolver
-        val photo = requireNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values))
-        galleryPhotos += photo
-        instrumentation.context.assets.open(assetName).use { input ->
-            resolver.openOutputStream(photo).use { output -> input.copyTo(requireNotNull(output)) }
-        }
     }
 
     // Use case steps 1-2
@@ -110,49 +87,12 @@ class UploadClothingTest {
         composeRule.onNodeWithText("Choose from gallery").performClick()
     }
 
-    // The photo picker is a separate system app that the Compose test rule can't see, so UI
-    // Automator finds it.
-    private fun waitForPhotoPicker() {
-        assertTrue(
-            "The photo picker didn't show the test photo",
-            device.wait(Until.hasObject(PICKER_PHOTO), PICKER_TIMEOUT_MS),
-        )
-    }
-
-    // Waits for the app to be back on screen: until then the Compose test rule can't see it.
-    private fun waitForAppAfterPicker() {
-        assertTrue(
-            "The app didn't return after closing the photo picker",
-            device.wait(Until.hasObject(By.pkg(context.packageName)), PICKER_TIMEOUT_MS),
-        )
-    }
-
-    private fun pickNewestPhoto() {
-        waitForPhotoPicker()
-        device.findObject(PICKER_PHOTO).click()
-        // UI Automator waits for the screen to be idle before each call, which it never is while the
-        // app's loading indicator spins, so the upload could finish before the test sees it.
-        val configurator = Configurator.getInstance()
-        val idleTimeout = configurator.waitForIdleTimeout
-        configurator.waitForIdleTimeout = 0
-        try {
-            // Newer versions of the picker only select the photo until "Done" is tapped.
-            val deadline = SystemClock.uptimeMillis() + PICKER_TIMEOUT_MS
-            while (!device.hasObject(By.pkg(context.packageName)) && SystemClock.uptimeMillis() < deadline) {
-                device.findObject(PICKER_DONE)?.click()
-            }
-            waitForAppAfterPicker()
-        } finally {
-            configurator.waitForIdleTimeout = idleTimeout
-        }
-    }
-
     // The same photo is used for the front and the back: a plain T-shirt looks the same from behind.
     private fun pickFrontAndBack() {
-        pickNewestPhoto()
+        gallery.pickNewest()
         waitForText(BACK_STEP, PICKER_TIMEOUT_MS)
         composeRule.onNodeWithText("Choose from gallery").performClick()
-        pickNewestPhoto()
+        gallery.pickNewest()
     }
 
     // The Compose test rule waits for the UI to settle but not for the back-end's response, so
@@ -186,7 +126,7 @@ class UploadClothingTest {
     // Main success scenario
     @Test
     fun choosingAClothingPhoto_addsTheItemFirstWithItsDetectedDetails() {
-        addToGallery(SHIRT_PHOTO)
+        gallery.add(SHIRT_PHOTO)
 
         // Steps 1-3
         chooseFromGallery()
@@ -223,13 +163,11 @@ class UploadClothingTest {
     // Failure 3a
     @Test
     fun closingThePhotoPicker_leavesTheClosetUnchanged() {
-        addToGallery(SHIRT_PHOTO)
+        gallery.add(SHIRT_PHOTO)
 
         chooseFromGallery()
-        waitForPhotoPicker()
-        device.pressBack()
+        gallery.closePicker()
 
-        waitForAppAfterPicker()
         // The app asks again where the front photo should come from; closing that cancels.
         waitForText(FRONT_STEP, PICKER_TIMEOUT_MS)
         device.pressBack()
@@ -243,7 +181,7 @@ class UploadClothingTest {
     // Failure 4a
     @Test
     fun photoThatIsNotClothing_showsAMessageAndAddsNothing() {
-        addToGallery(MUG_PHOTO)
+        gallery.add(MUG_PHOTO)
 
         chooseFromGallery()
         pickFrontAndBack()
@@ -265,9 +203,5 @@ class UploadClothingTest {
 
         // Classifying a photo calls the back-end's AI service, which can take a while.
         const val CLASSIFY_TIMEOUT_MS = 30_000L
-
-        // A photo in the system photo picker's grid; the first match is the newest photo.
-        val PICKER_PHOTO = By.descStartsWith("Photo taken on")
-        val PICKER_DONE = By.text("Done")
     }
 }
