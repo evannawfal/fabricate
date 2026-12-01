@@ -138,8 +138,8 @@ class SocialViewModel(private val repository: SocialRepository) : ViewModel() {
         if (state.isPosting) return
 
         _uiState.update { it.copy(isPosting = true, postError = null) }
-        // Backend expects JS-style Date.getTimezoneOffset() (minutes behind UTC, e.g. PST = +480).
-        val tzOffsetMinutes = -ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds / 60
+
+        val tzOffsetMinutes = ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds / 60
 
         viewModelScope.launch {
             try {
