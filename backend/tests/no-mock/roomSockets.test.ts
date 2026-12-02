@@ -1,5 +1,5 @@
 import { Message, Room } from '../../src/models/room.js';
-import { createClothingItem, createRoom, createUser, UNKNOWN_ID } from '../helpers/fixtures.js';
+import { createClothingItem, createRoom, createUser, makeFriends, UNKNOWN_ID } from '../helpers/fixtures.js';
 import { nextEvent, tokenFor, useRoomSocketServer } from '../helpers/roomSockets.js';
 
 const { join, roomWithTwoMembers } = useRoomSocketServer();
@@ -75,6 +75,25 @@ describe('Unmocked: room:outfitUpdate', () => {
     expect(update.items.map((item) => item.name)).toEqual(['Jeans', 'Shirt']);
     const saved = await Room.findById(room.id);
     expect(saved?.outfitItems.map(String)).toEqual([jeans.id, shirt.id]);
+  });
+
+  // Input: a room where the host shared only a shirt; a joiner sends the shirt and the host's jeans
+  // Expected behavior: the board doesn't change, since the jeans aren't shared
+  // Expected output: ack with an error, then { ok: true } for the shirt alone
+  test("Rejects items the host didn't share", async () => {
+    const user = await createUser();
+    const friend = await createUser();
+    await makeFriends(user.id, friend.id);
+    const shirt = await createClothingItem(user.id, { name: 'Shirt' });
+    const jeans = await createClothingItem(user.id, { name: 'Jeans', category: 'bottom' });
+    const room = await createRoom('Room', [user.id, friend.id], [], [shirt.id]);
+    const friendClient = await join({ token: tokenFor(friend.id), roomId: room.id });
+
+    const ack = await friendClient.emitWithAck('room:outfitUpdate', { itemIds: [shirt.id, jeans.id] });
+
+    expect(ack).toEqual({ error: 'All items must be ones the host shared' });
+    expect((await Room.findById(room.id))?.outfitItems).toHaveLength(0);
+    expect(await friendClient.emitWithAck('room:outfitUpdate', { itemIds: [shirt.id] })).toEqual({ ok: true });
   });
 
   // Input: an empty list

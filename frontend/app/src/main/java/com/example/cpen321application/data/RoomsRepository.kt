@@ -28,13 +28,15 @@ data class Room(
     val members: List<RoomMember>,
     val hostId: String,
     val expiresAt: Instant,
+    // False when the host shared only some of their items.
+    val sharesWholeCloset: Boolean = true,
 ) {
     val hostName: String? get() = members.firstOrNull { it.id == hostId }?.name
 }
 
 data class ChatMessage(val id: String, val senderId: String, val senderName: String, val text: String)
 
-/** [closet] is the host's: everyone in the room styles with the host's clothes. */
+/** [closet] is the host's, or the part of it they shared: everyone in the room styles with it. */
 data class RoomDetail(
     val room: Room,
     val outfitItems: List<ClothingItem>,
@@ -63,7 +65,8 @@ interface RoomsRepository {
 
     suspend fun listRooms(): List<Room>
 
-    suspend fun createRoom(name: String, friendIds: List<String>): Room
+    /** [sharedItemIds] are the closet items the host shares, or null to share their whole closet. */
+    suspend fun createRoom(name: String, friendIds: List<String>, sharedItemIds: List<String>? = null): Room
 
     suspend fun getRoom(id: String): RoomDetail
 

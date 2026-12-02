@@ -60,8 +60,13 @@ export async function makeFriends(userId: string, ...friendIds: string[]) {
 }
 
 // The first member is the host, as when a user creates a room.
-export async function createRoom(name: string, memberIds: [string, ...string[]], outfitItems: string[] = []) {
-  return Room.create({ name, host: memberIds[0], members: memberIds, outfitItems });
+export async function createRoom(
+  name: string,
+  memberIds: [string, ...string[]],
+  outfitItems: string[] = [],
+  sharedItems?: string[]
+) {
+  return Room.create({ name, host: memberIds[0], members: memberIds, outfitItems, ...(sharedItems && { sharedItems }) });
 }
 
 export interface PostOverrides {

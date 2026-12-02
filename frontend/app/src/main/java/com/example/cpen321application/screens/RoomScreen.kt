@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.cpen321application.data.ChatMessage
+import com.example.cpen321application.data.Room
 import com.example.cpen321application.model.ClothingItem
 import com.example.cpen321application.viewmodel.RoomUiState
 import com.example.cpen321application.viewmodel.RoomViewModel
@@ -116,7 +117,7 @@ fun RoomScreen(viewModel: RoomViewModel, onBack: () -> Unit, modifier: Modifier 
 
     if (picking) {
         ClosetPicker(
-            title = if (state.isHost) "Add from your closet" else "Add from ${state.room?.hostName ?: "the host"}'s closet",
+            title = closetPickerTitle(state.isHost, state.room),
             items = state.closet.filter { item -> state.board.none { it.id == item.id } },
             onPick = {
                 viewModel.addItem(it)
@@ -253,6 +254,16 @@ private fun ChatBubble(message: ChatMessage, isMine: Boolean) {
                 .background(if (isMine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         )
+    }
+}
+
+private fun closetPickerTitle(isHost: Boolean, room: Room?): String {
+    val host = room?.hostName ?: "the host"
+    return when {
+        room?.sharesWholeCloset == false && isHost -> "Add from the items you shared"
+        room?.sharesWholeCloset == false -> "Add from the items $host shared"
+        isHost -> "Add from your closet"
+        else -> "Add from $host's closet"
     }
 }
 
