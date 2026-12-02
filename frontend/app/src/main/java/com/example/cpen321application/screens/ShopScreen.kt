@@ -2,6 +2,7 @@ package com.example.cpen321application.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.cpen321application.model.ClothingItem
+import com.example.cpen321application.model.Gap
 import com.example.cpen321application.model.Recommendations
 import com.example.cpen321application.model.ShopDepartment
 import com.example.cpen321application.model.StoreItem
@@ -57,11 +59,13 @@ const val STORE_ITEM_CARD_TAG = "store_item_card"
 const val PAIRED_ITEM_TAG = "paired_item"
 const val VIEW_IN_STORE_TAG = "view_in_store"
 const val GAP_HEADING_TAG = "gap_heading"
+const val GAP_EXPLANATION_TAG = "gap_explanation"
+const val GAP_PAIRED_ITEM_TAG = "gap_paired_item"
 
 /**
  * Store items that fill the gaps in the user's closet, picked by the back-end from
- * [closetItems] and listed under the gap each one fills. Tapping an item shows what it
- * pairs with and links to it in the store.
+ * [closetItems] and listed under the gap each one fills. Each gap says why it was found and
+ * shows the closet items it pairs with. Tapping an item links to it in the store.
  */
 @Composable
 fun ShopScreen(viewModel: ShopViewModel, closetItems: List<ClothingItem>, modifier: Modifier = Modifier) {
@@ -132,10 +136,10 @@ private fun RecommendedItems(recommendations: Recommendations, onOpenItem: (Stor
             modifier = Modifier.fillMaxSize(),
         ) {
             recommendations.gaps.forEach { gap ->
-                item(key = "gap:$gap") { GapHeading(gap) }
+                item(key = "gap:${gap.reason}") { GapHeading(gap) }
                 val gapItems = recommendations.itemsFor(gap)
                 if (gapItems.isEmpty()) {
-                    item(key = "none:$gap") { NoItemsForGap() }
+                    item(key = "none:${gap.reason}") { NoItemsForGap() }
                 }
                 items(gapItems, key = { it.link }) { item ->
                     StoreItemCard(item, onClick = { onOpenItem(item) })
@@ -144,7 +148,7 @@ private fun RecommendedItems(recommendations: Recommendations, onOpenItem: (Stor
         }
         recommendations.gaps.isNotEmpty() -> EmptyState(
             title = "No matching items are available right now",
-            message = recommendations.gaps.joinToString("\n"),
+            message = recommendations.gaps.joinToString("\n") { it.reason },
         )
         else -> EmptyState(
             title = "Your closet has you covered",
@@ -154,14 +158,34 @@ private fun RecommendedItems(recommendations: Recommendations, onOpenItem: (Stor
 }
 
 @Composable
-private fun GapHeading(gap: String) {
-    Text(
-        gap,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier
-            .padding(top = 8.dp)
-            .testTag(GAP_HEADING_TAG),
-    )
+private fun GapHeading(gap: Gap) {
+    Column(modifier = Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(gap.reason, style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag(GAP_HEADING_TAG))
+        gap.kind?.let {
+            Text(
+                it.explanation,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag(GAP_EXPLANATION_TAG),
+            )
+        }
+        if (gap.pairsWith.isNotEmpty()) {
+            Text("Goes with your", style = MaterialTheme.typography.labelMedium)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                gap.pairsWith.forEach { item ->
+                    ClothingThumbnail(
+                        item,
+                        Modifier
+                            .width(GAP_PAIRED_ITEM_WIDTH)
+                            .testTag(GAP_PAIRED_ITEM_TAG),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -284,3 +308,4 @@ private fun PairedItems(items: List<ClothingItem>) {
 
 private const val PHOTO_ASPECT_RATIO = 1.5f
 private val PAIRED_ITEM_WIDTH = 96.dp
+private val GAP_PAIRED_ITEM_WIDTH = 56.dp

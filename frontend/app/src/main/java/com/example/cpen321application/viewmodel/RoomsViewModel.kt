@@ -52,8 +52,8 @@ class RoomsViewModel(private val repository: RoomsRepository) : ViewModel() {
 
     fun cancelCreating() = _uiState.update { it.copy(isCreating = false) }
 
-    fun createRoom(name: String, friendIds: List<String>) = perform {
-        val room = repository.createRoom(name, friendIds)
+    fun createRoom(name: String, friendIds: List<String>, sharedItemIds: List<String>?) = perform {
+        val room = repository.createRoom(name, friendIds, sharedItemIds)
         _uiState.update { it.copy(rooms = listOf(room) + it.rooms, isCreating = false, openRoomId = room.id) }
     }
 

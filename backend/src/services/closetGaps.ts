@@ -33,11 +33,16 @@ export interface GapAnalysisItem {
   style: string;
 }
 
+// Why a gap was found, so the app can explain it: an empty category, too few tops or bottoms, an
+// occasion the closet can't dress for, an all-neutral closet, or a piece that makes many outfits.
+export type GapKind = 'missing' | 'balance' | 'occasion' | 'neutrals' | 'outfits';
+
 export interface ClosetGap {
   category: GapCategory;
   color: Color;
   style: Style;
   reason: string;
+  kind: GapKind;
   pairsWith: string[];
 }
 
@@ -248,13 +253,13 @@ function pickPairings(matches: ClassifiedItem[]): string[] {
     .map(({ id }) => id);
 }
 
-function toGap(reason: string, { look, matches }: MatchedLook): ClosetGap {
-  return { ...look, reason, pairsWith: pickPairings(matches) };
+function toGap(reason: string, kind: GapKind, { look, matches }: MatchedLook): ClosetGap {
+  return { ...look, reason, kind, pairsWith: pickPairings(matches) };
 }
 
 // No gap when there's no look to suggest, i.e. the closet already owns every one.
-function gapsFor(reason: string, match: MatchedLook | undefined): ClosetGap[] {
-  return match === undefined ? [] : [toGap(reason, match)];
+function gapsFor(reason: string, kind: GapKind, match: MatchedLook | undefined): ClosetGap[] {
+  return match === undefined ? [] : [toGap(reason, kind, match)];
 }
 
 function joinWithOr(words: string[]): string {
@@ -264,7 +269,7 @@ function joinWithOr(words: string[]): string {
 // Accessories and dresses are never suggested for being missing: plenty of people don't wear them.
 function emptyCategoryGaps(closet: ClassifiedItem[]): ClosetGap[] {
   return GAP_CATEGORIES.filter((category) => countIn(closet, category) === 0).flatMap((category) =>
-    gapsFor(`No ${CATEGORY_NAMES[category]} in your closet`, newLookFor(category, closet))
+    gapsFor(`No ${CATEGORY_NAMES[category]} in your closet`, 'missing', newLookFor(category, closet))
   );
 }
 
@@ -283,7 +288,7 @@ function occasionGaps(occasion: OutfitOccasion, closet: ClassifiedItem[]): Close
   const { event, adjective } = OCCASION_WORDS[occasion];
   const pieces = joinWithOr(missing.map((category) => CATEGORY_NAMES[category]));
   const reason = `Nothing to wear for ${event}: you have no ${adjective} ${pieces}`;
-  return gapsFor(reason, bestLook(looksFor(first, styles.slice(0, 1)), closet));
+  return gapsFor(reason, 'occasion', bestLook(looksFor(first, styles.slice(0, 1)), closet));
 }
 
 function balanceGaps(closet: ClassifiedItem[]): ClosetGap[] {
@@ -293,10 +298,10 @@ function balanceGaps(closet: ClassifiedItem[]): ClosetGap[] {
     return [];
   }
   if (tops < bottoms) {
-    return gapsFor('Fewer tops than bottoms in your closet', newLookFor('top', closet));
+    return gapsFor('Fewer tops than bottoms in your closet', 'balance', newLookFor('top', closet));
   }
   if (tops > bottoms * MAX_TOPS_PER_BOTTOM) {
-    return gapsFor(`Not many bottoms to wear with your ${tops} tops`, newLookFor('bottom', closet));
+    return gapsFor(`Not many bottoms to wear with your ${tops} tops`, 'balance', newLookFor('bottom', closet));
   }
   return [];
 }
@@ -315,7 +320,7 @@ function accentGaps(closet: ClassifiedItem[], partners: OutfitPartners): ClosetG
   const top = `${best.look.color} ${CATALOG_STYLE_WORDS[best.look.style]} top`;
   const outfits = outfitCount(best.outfits);
   const reason = `Your clothes are almost all neutrals: a ${top} would add colour to ${outfits} new outfits`;
-  return [toGap(reason, matchesFor(best.look, closet))];
+  return [toGap(reason, 'neutrals', matchesFor(best.look, closet))];
 }
 
 // For a closet with no obvious gaps: the tops and bottoms that would make the most new outfits.
@@ -340,7 +345,7 @@ function outfitGaps(closet: ClassifiedItem[], partners: OutfitPartners, listed: 
   }
   return picked.map(({ category, look, outfits }) => {
     const piece = SUGGESTION_PHRASES[category](`${look.color} ${CATALOG_STYLE_WORDS[look.style]}`);
-    return toGap(`${piece} would let you make ${outfitCount(outfits)} more outfits`, matchesFor(look, closet));
+    return toGap(`${piece} would let you make ${outfitCount(outfits)} more outfits`, 'outfits', matchesFor(look, closet));
   });
 }
 

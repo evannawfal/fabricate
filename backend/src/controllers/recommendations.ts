@@ -3,12 +3,18 @@ import { MAX_STORE_ITEMS_PER_GAP, REQUIRED_CLOSET_CATEGORIES } from '../config/c
 import { getUserId, type AuthedRequest } from '../middleware/middleware.js';
 import { ClothingItem, type ClothingItemDocument, type ClothingItemResponse } from '../models/clothingItem.js';
 import { getCatalogService, type CatalogItem, type CatalogSearch } from '../services/catalog.js';
-import { analyzeClosetGaps, type ClosetGap } from '../services/closetGaps.js';
+import { analyzeClosetGaps, type ClosetGap, type GapKind } from '../services/closetGaps.js';
 import { toClothingItemResponsesWithImages } from '../services/clothingImages.js';
 import { validateRecommendationQuery, type RecommendationQuery } from '../validation/recommendations.js';
 
 export interface StoreItem extends CatalogItem {
   reason: string;
+  pairsWith: ClothingItemResponse[];
+}
+
+export interface GapResponse {
+  reason: string;
+  kind: GapKind;
   pairsWith: ClothingItemResponse[];
 }
 
@@ -64,15 +70,12 @@ export async function getRecommendations(req: AuthedRequest, res: Response) {
     gaps.map(async (gap) => ({ gap, found: await catalog.search(toCatalogSearch(gap, query.value)) }))
   );
   const pairedItems = await loadPairedItems(gaps, closet);
+  // Every paired id comes from the closet, so the filter only narrows the type.
+  const pairsWith = (gap: ClosetGap) =>
+    gap.pairsWith.map((id) => pairedItems.get(id)).filter((paired): paired is ClothingItemResponse => paired !== undefined);
+  const gapResponses: GapResponse[] = gaps.map((gap) => ({ reason: gap.reason, kind: gap.kind, pairsWith: pairsWith(gap) }));
   const items = searches.flatMap(({ gap, found }) =>
-    found.map((item) => ({
-      ...item,
-      reason: gap.reason,
-      // Every paired id comes from the closet, so the filter only narrows the type.
-      pairsWith: gap.pairsWith
-        .map((id) => pairedItems.get(id))
-        .filter((paired): paired is ClothingItemResponse => paired !== undefined),
-    }))
+    found.map((item) => ({ ...item, reason: gap.reason, pairsWith: pairsWith(gap) }))
   );
-  res.json({ gaps: gaps.map((gap) => gap.reason), items: pickStoreItems(items) });
+  res.json({ gaps: gapResponses, items: pickStoreItems(items) });
 }
