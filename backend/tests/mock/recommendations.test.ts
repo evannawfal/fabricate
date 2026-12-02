@@ -33,7 +33,8 @@ function storeItem(name: string, store = 'Uniqlo'): CatalogItem {
 
 const SNEAKERS = storeItem('Black canvas sneakers');
 const JACKET = storeItem('Black denim jacket', 'Gap');
-const GAPS = ['No shoes in your closet', 'No outerwear in your closet', 'Nothing to wear for work: you have no work tops or bottoms'];
+const GAP_REASONS = ['No shoes in your closet', 'No outerwear in your closet', 'Nothing to wear for work: you have no work tops or bottoms'];
+const GAP_KINDS = ['missing', 'missing', 'occasion'];
 
 // Stand-in for the store search (Serper), answering each search by the category it asks for.
 function mockCatalog(results: Partial<Record<string, CatalogItem[] | Error>>) {
@@ -75,7 +76,8 @@ describe('Mocked: GET /recommendations', () => {
   // Input: a closet with a shirt and jeans; country US and department womens
   // Expected status code: 200
   // Expected behavior: one search per gap, each with the gap's look and the user's country and department
-  // Expected output: both gaps, and each store item with its gap's reason and the closet items it pairs with
+  // Expected output: each gap with its reason, kind and the closet items it pairs with, and each
+  // store item with its gap's reason and pairings
   test('Recommends store items for each gap', async () => {
     const { user, shirt, jeans } = await userWithShirtAndJeans();
     const search = mockCatalog({ shoes: [SNEAKERS], outerwear: [JACKET] });
@@ -83,7 +85,12 @@ describe('Mocked: GET /recommendations', () => {
     const response = await recommend(user.id, '?country=US&department=womens');
 
     expect(response.status).toBe(200);
-    expect(response.body.gaps).toEqual(GAPS);
+    expect(response.body.gaps.map(({ reason }: { reason: string }) => reason)).toEqual(GAP_REASONS);
+    expect(response.body.gaps.map(({ kind }: { kind: string }) => kind)).toEqual(GAP_KINDS);
+    expect(response.body.gaps[0].pairsWith).toEqual([
+      expect.objectContaining({ id: jeans.id, name: 'Black jeans' }),
+      expect.objectContaining({ id: shirt.id, name: 'White shirt' }),
+    ]);
     expect(response.body.items).toEqual([
       expect.objectContaining({ ...SNEAKERS, reason: 'No shoes in your closet' }),
       expect.objectContaining({ ...JACKET, reason: 'No outerwear in your closet' }),
@@ -165,7 +172,8 @@ describe('Mocked: GET /recommendations', () => {
     const response = await recommend(user.id);
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ gaps: GAPS, items: [] });
+    expect(response.body.gaps.map(({ reason }: { reason: string }) => reason)).toEqual(GAP_REASONS);
+    expect(response.body.items).toEqual([]);
   });
 
   // Mocked behavior: the store search returns the same product for shoes and for outerwear
