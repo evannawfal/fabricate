@@ -17,7 +17,7 @@ internal class JsonApi(
     private val tokenProvider: suspend () -> String?,
     private val onUnauthorized: suspend () -> Unit,
     baseUrl: String,
-    private val client: OkHttpClient = OkHttpClient(),
+    private val client: OkHttpClient = HttpConnections.clientBuilder().build(),
 ) {
     private val baseUrl = baseUrl.trimEnd('/')
 

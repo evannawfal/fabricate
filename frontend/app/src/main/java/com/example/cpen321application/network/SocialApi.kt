@@ -57,7 +57,7 @@ class BackendSocialRepository(
 
     private companion object {
         val JPEG = "image/jpeg".toMediaType()
-        val defaultClient: OkHttpClient = OkHttpClient.Builder()
+        val defaultClient: OkHttpClient = HttpConnections.clientBuilder()
             .readTimeout(1, TimeUnit.MINUTES)
             .build()
     }

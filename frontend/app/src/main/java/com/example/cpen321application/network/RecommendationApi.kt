@@ -33,7 +33,7 @@ class BackendRecommendationRepository(
     }
 
     private companion object {
-        val defaultClient: OkHttpClient = OkHttpClient.Builder()
+        val defaultClient: OkHttpClient = HttpConnections.clientBuilder()
             .readTimeout(30, TimeUnit.SECONDS)
             .build()
     }

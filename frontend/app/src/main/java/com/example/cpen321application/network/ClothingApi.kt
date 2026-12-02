@@ -131,7 +131,7 @@ class BackendClothingRepository(
         // Building a model took over 4 minutes on the deployed server, well past the usual 2-minute wait.
         const val MODEL_GENERATION_TIMEOUT_MINUTES = 6L
 
-        val defaultClient: OkHttpClient = OkHttpClient.Builder()
+        val defaultClient: OkHttpClient = HttpConnections.clientBuilder()
             .readTimeout(2, TimeUnit.MINUTES)
             .build()
     }
