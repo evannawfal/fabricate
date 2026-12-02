@@ -20,6 +20,10 @@ configure_android_home() {
       | head -1 | cut -d= -f2- | tr -d ' "' || true)"
     [[ -n "$sdk_dir" ]] && export ANDROID_HOME="$sdk_dir"
   fi
+  # On Windows (Git Bash), C:/... would split PATH at its colon, so use the /c/... form.
+  if [[ -n "${ANDROID_HOME:-}" ]] && command -v cygpath >/dev/null 2>&1; then
+    ANDROID_HOME="$(cygpath -u "$ANDROID_HOME")"
+  fi
   export PATH="${ANDROID_HOME:-}/platform-tools:$PATH"
 }
 
