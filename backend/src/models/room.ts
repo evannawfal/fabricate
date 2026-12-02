@@ -3,6 +3,7 @@ import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mong
 export const ROOM_LIMITS = {
   nameLength: 100,
   maxFriends: 20,
+  maxSharedItems: 500,
   messageLength: 1000,
   recentMessages: 50,
   lifetimeSeconds: 2 * 24 * 60 * 60,
@@ -14,6 +15,8 @@ const roomSchema = new Schema(
     host: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     members: [{ type: Schema.Types.ObjectId, ref: 'User', required: true }],
     outfitItems: [{ type: Schema.Types.ObjectId, ref: 'ClothingItem' }],
+    // The host's items that members can style with. Not set when the host shares their whole closet.
+    sharedItems: { type: [{ type: Schema.Types.ObjectId, ref: 'ClothingItem' }], default: undefined },
   },
   { timestamps: true }
 );
@@ -25,6 +28,11 @@ roomSchema.index({ createdAt: 1 }, { expireAfterSeconds: ROOM_LIMITS.lifetimeSec
 export type RoomDocument = HydratedDocument<InferSchemaType<typeof roomSchema>>;
 
 export const Room = model('Room', roomSchema);
+
+// The ids of the items the host shared, or undefined when they share their whole closet.
+export function sharedItemIdsOf(room: RoomDocument): string[] | undefined {
+  return room.sharedItems?.map(String);
+}
 
 // Rooms made before rooms had hosts were created by their first member.
 export function hostIdOf(room: RoomDocument): string {

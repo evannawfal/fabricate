@@ -46,7 +46,51 @@ describe('Unmocked: POST /rooms', () => {
       { id: user.id, name: `Test ${user.familyName}` },
       { id: friend.id, name: `Test ${friend.familyName}` },
     ]);
+    expect(response.body.sharesWholeCloset).toBe(true);
     expect(await Room.countDocuments()).toBe(1);
+  });
+
+  // Input: a room name, a friend, and two items from the user's closet to share
+  // Expected status code: 201
+  // Expected behavior: the room is saved with only those items shared
+  // Expected output: the room, which doesn't share the whole closet
+  test('Creates a room that shares only some items', async () => {
+    const { user, friend } = await friends();
+    const shirt = await createClothingItem(user.id);
+    const jeans = await createClothingItem(user.id, { category: 'bottom' });
+    await createClothingItem(user.id, { name: 'Not shared' });
+
+    const response = await request(app)
+      .post('/rooms')
+      .set('Authorization', authHeader(user.id))
+      .send({ name: 'Room', friendIds: [friend.id], sharedItemIds: [shirt.id, jeans.id] });
+
+    expect(response.status).toBe(201);
+    expect(response.body.sharesWholeCloset).toBe(false);
+    const room = await Room.findById(response.body.id);
+    expect(room?.sharedItems?.map(String)).toEqual([shirt.id, jeans.id]);
+  });
+
+  // Input: an item from the friend's closet, an archived item, or an unknown id to share
+  // Expected status code: 400
+  // Expected behavior: no room is saved
+  // Expected output: an error saying only items in the user's closet can be shared
+  test.each(["friend's item", 'archived item', 'unknown item'] as const)('Rejects sharing an %s', async (kind) => {
+    const { user, friend } = await friends();
+    const ids = {
+      "friend's item": (await createClothingItem(friend.id)).id,
+      'archived item': (await createClothingItem(user.id, { isArchived: true })).id,
+      'unknown item': UNKNOWN_ID,
+    };
+
+    const response = await request(app)
+      .post('/rooms')
+      .set('Authorization', authHeader(user.id))
+      .send({ name: 'Room', friendIds: [friend.id], sharedItemIds: [ids[kind]] });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('You can only share items in your closet');
+    expect(await Room.countDocuments()).toBe(0);
   });
 
   // Input: a user id that isn't the user's friend
@@ -77,6 +121,7 @@ describe('Unmocked: POST /rooms', () => {
     [{ name: 'Room' }, /friendIds must be a non-empty array/],
     [{ name: 'Room', friendIds: ['nope'] }, /friendIds must only contain valid ids/],
     [{ name: 'Room', friendIds: [UNKNOWN_ID], members: [] }, /Unknown field: members/],
+    [{ name: 'Room', friendIds: [UNKNOWN_ID], sharedItemIds: [] }, /sharedItemIds must be a non-empty array/],
   ])('Invalid body %j', async (body, expectedError) => {
     const { user } = await friends();
 
@@ -178,6 +223,23 @@ describe('Unmocked: GET /rooms/:id', () => {
     expect(response.body.closet.map((item: { name: string }) => item.name).sort()).toEqual(['Jeans', 'Shirt']);
     expect(response.body.messages.map((message: { text: string }) => message.text)).toEqual(['first', 'second']);
     expect(response.body.messages[0]).toMatchObject({ roomId: room.id, senderId: user.id, senderName: 'A' });
+  });
+
+  // Input: a joiner opening a room where the host shared only a shirt
+  // Expected status code: 200
+  // Expected behavior: nothing changes
+  // Expected output: the room's closet holds only the shirt
+  test('Returns only the items the host shared', async () => {
+    const { user, friend } = await friends();
+    const shirt = await createClothingItem(user.id, { name: 'Shirt' });
+    await createClothingItem(user.id, { name: 'Jeans', category: 'bottom' });
+    const room = await createRoom('Room', [user.id, friend.id], [], [shirt.id]);
+
+    const response = await request(app).get(`/rooms/${room.id}`).set('Authorization', authHeader(friend.id));
+
+    expect(response.status).toBe(200);
+    expect(response.body.sharesWholeCloset).toBe(false);
+    expect(response.body.closet.map((item: { name: string }) => item.name)).toEqual(['Shirt']);
   });
 
   // Input: a room the user isn't a member of, an unknown id, and a malformed id

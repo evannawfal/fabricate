@@ -22,6 +22,7 @@
 | 2026-11-26 | 4.1 | `POST /outfits/generate` returns outfits the avatar can wear: exactly one top and one bottom, no dress, and at most one outerwear piece, one pair of shoes and three accessories. Before, it could pick two tops, which the avatar can't show (issue #196). |
 | 2026-11-26 | 3.4, 4.1 | Like counts on the feed update live: the app reloads the feed with `GET /posts` every 5 seconds while it is open and in the foreground. Before, they only changed after a manual refresh (issue #187). We chose polling over a Socket.IO event because the sockets are only opened for rooms. |
 | 2026-12-01 | 3.5, 4.1 | Users couldn't tell why an item was recommended (issue #191). `GET /recommendations` now returns each gap as `{ reason, kind, pairsWith }`, where `kind` says why it was found. Use case 4 step 3: the Shop screen explains each gap in one sentence and shows the closet items it pairs with under the gap, not only after tapping an item. |
+| 2026-12-01 | 3.4, 3.5, 4.1 | Every room member could see the host's whole closet, and the host was never asked (issue #188). When creating a room, the host now shares their whole closet or picks the items to share. `POST /rooms` takes optional `sharedItemIds`, `GET /rooms/{id}` returns only the shared items, `room:outfitUpdate` rejects items that aren't shared, and rooms have `sharesWholeCloset` so the room's closet picker says which the host chose. |
 
 ---
 
@@ -94,7 +95,7 @@ Each use case below has the same name as in the use case diagram. **Major** use 
 24. **Post outfit of the day** (minor): The user posts a photo of the outfit they are wearing today so their friends can see it, and can optionally add a caption. The post disappears at the user's next midnight.
 25. **Browse your and your friends' posts** (minor): The user browses their own and their friends' outfit-of-the-day posts, and can like a post or take the like back. Each post shows how many likes it has.
 26. **Delete your post** (minor): The user deletes one of their own outfit-of-the-day posts before it expires.
-27. **Create a room** (minor): The user names a new room and adds friends from their friend list to it. The user who creates the room is its host. The host can save an outfit that a guest created in the room.
+27. **Create a room** (minor): The user names a new room, adds friends from their friend list to it, and chooses to share their whole closet or only some items. The user who creates the room is its host. The host can save an outfit that a guest created in the room.
 28. **Join a room as guest** (minor): The user opens a room they were added to and sees its chat and shared outfit board. From inside the room, they can send and receive messages, browse the room owner's closet, create an outfit in the room, or leave the room.
 29. **Send messages** (minor): A room member sends a chat message that appears live for all members of the room.
 30. **Receive messages** (minor): A room member sees chat messages from other members as they arrive.
@@ -171,9 +172,9 @@ Each use case below has the same name as in the use case diagram. **Major** use 
 
 **Main success scenario**:
 
-1. The user opens the Rooms screen, which shows when each room expires, and selects a room, or creates one and invites friends from their friend list. Creating a room makes the user its host.
+1. The user opens the Rooms screen, which shows when each room expires, and selects a room, or creates one, invites friends from their friend list, and chooses to share their whole closet or only the items they pick. Creating a room makes the user its host.
 2. The app shows the room's chat and the shared outfit board.
-3. The user sends a chat message, or adds an item from the host's closet to the shared outfit board or removes an item from it.
+3. The user sends a chat message, or adds an item the host shared to the shared outfit board or removes an item from it.
 4. The message or outfit change appears on every room member's screen.
 5. If the user is the host, they tap "Save outfit" to save the shared outfit to their outfits. Other members don't see the button.
 
@@ -340,16 +341,16 @@ Not included for CP1.
         - **Purpose**: Likes a post, or takes the like back. Liking twice counts once. Returns 403 if the post's author is not the user or one of their friends, and 404 if the post doesn't exist or has expired.
      4. `DELETE /posts/{id}`, returns `204`
         - **Purpose**: Deletes one of the user's own posts and its photo. Returns 404 if the user has no such post.
-     5. `POST /rooms`, body `{ name: String, friendIds: List<String> }`, returns `201 Room`, and `GET /rooms`, returns `{ rooms: List<Room> }`
-        - **Purpose**: Creates a room with the user as host and their friends as members (400 if an ID is not a friend), or returns the rooms the user belongs to, most recently updated first. Each `Room` has its `hostId` and `expiresAt`, 2 days after it was created, when MongoDB deletes it and its messages.
+     5. `POST /rooms`, body `{ name: String, friendIds: List<String>, sharedItemIds?: List<String> }`, returns `201 Room`, and `GET /rooms`, returns `{ rooms: List<Room> }`
+        - **Purpose**: Creates a room with the user as host and their friends as members (400 if an ID is not a friend), or returns the rooms the user belongs to, most recently updated first. `sharedItemIds` are the items in the host's closet that members can style with; leaving it out shares the whole closet (400 if an item isn't in the host's closet). Each `Room` has its `hostId`, `sharesWholeCloset` and `expiresAt`, 2 days after it was created, when MongoDB deletes it and its messages.
      6. `GET /rooms/{id}`, returns `Room` with `outfitItems: List<ClothingItem>`, `closet: List<ClothingItem>` and `messages: List<Message>`
-        - **Purpose**: Returns a room's shared outfit, the host's closet to build it from, and its 50 most recent messages, oldest first, when the user opens it. Returns 403 if the user is not a member.
+        - **Purpose**: Returns a room's shared outfit, the host's closet (or only the items the host shared) to build it from, and its 50 most recent messages, oldest first, when the user opens it. Returns 403 if the user is not a member.
      7. Socket.IO connection, auth `{ token: String, roomId: String }`
         - **Purpose**: The app opens one connection per room while the room screen is open. The connection is refused unless the token is valid and the user is a member of the room. When it closes, the other members receive `room:memberLeft` with `{ roomId, userId, name }`.
      8. Socket.IO event `room:message`, payload `{ text: String }`, sent to the members as `Message`
         - **Purpose**: Sends a chat message to every member of the room, then saves it. The sender's acknowledgement is `{ ok: true }` or `{ error: String }`.
      9. Socket.IO event `room:outfitUpdate`, payload `{ itemIds: List<String> }`, sent to the members as `{ roomId, updatedBy, items: List<ClothingItem> }`
-        - **Purpose**: Replaces the room's shared outfit for every member, then saves it. Items must be in the host's closet; the item details are sent so every member can see them.
+        - **Purpose**: Replaces the room's shared outfit for every member, then saves it. Items must be in the host's closet and, if the host shared only some items, among those; the item details are sent so every member can see them.
      10. `POST /rooms/{id}/save`, returns `201 Outfit`
         - **Purpose**: Saves the shared outfit as one of the host's outfits, named after the room. Returns 403 if the user is not the host, and 400 if the board is empty.
 

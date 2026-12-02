@@ -118,7 +118,7 @@ fun MainScreen(
       Destination.Social -> SocialScreen(socialViewModel, contentModifier)
       Destination.Avatar -> AvatarRoute(repositories.clothing, contentModifier)
       Destination.Shop -> ShopScreen(shopViewModel, closet.items, contentModifier)
-      Destination.Rooms -> RoomsRoute(repositories.rooms, contentModifier)
+      Destination.Rooms -> RoomsRoute(repositories.rooms, closet.items, contentModifier)
       Destination.Profile -> ProfileScreen(
         viewModel { ProfileViewModel(repositories.profile, repositories.rooms) },
         contentModifier,

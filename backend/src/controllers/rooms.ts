@@ -2,7 +2,15 @@ import type { Response } from 'express';
 import { getUserId, type AuthedRequest } from '../middleware/middleware.js';
 import { ClothingItem } from '../models/clothingItem.js';
 import { saveOutfit, toOutfitResponse } from '../models/outfit.js';
-import { Message, ROOM_LIMITS, Room, hostIdOf, toMessageResponse, type RoomDocument } from '../models/room.js';
+import {
+  Message,
+  ROOM_LIMITS,
+  Room,
+  hostIdOf,
+  sharedItemIdsOf,
+  toMessageResponse,
+  type RoomDocument,
+} from '../models/room.js';
 import { User, displayName, getFriendIds } from '../models/user.js';
 import { toClothingItemResponsesWithImages } from '../services/clothingImages.js';
 import { isObjectId } from '../validation/common.js';
@@ -31,6 +39,7 @@ async function toRoomResponses(rooms: RoomDocument[]) {
     createdAt: room.createdAt,
     updatedAt: room.updatedAt,
     expiresAt: new Date(room.createdAt.getTime() + ROOM_LIMITS.lifetimeSeconds * 1000),
+    sharesWholeCloset: sharedItemIdsOf(room) === undefined,
   }));
 }
 
@@ -43,7 +52,15 @@ export async function createRoom(req: AuthedRequest, res: Response) {
   if (!input.value.friendIds.every((id) => friendIds.has(id))) {
     return res.status(400).json({ error: 'Rooms can only include your friends' });
   }
-  const room = await Room.create({ name: input.value.name, host: userId, members: [userId, ...input.value.friendIds] });
+  const { name, friendIds: invited, sharedItemIds } = input.value;
+  if (sharedItemIds !== undefined) {
+    const owned = await ClothingItem.countDocuments({ _id: { $in: sharedItemIds }, owner: userId, isArchived: false });
+    if (owned !== sharedItemIds.length) {
+      return res.status(400).json({ error: 'You can only share items in your closet' });
+    }
+  }
+  const shared = sharedItemIds === undefined ? {} : { sharedItems: sharedItemIds };
+  const room = await Room.create({ name, host: userId, members: [userId, ...invited], ...shared });
   const [response] = await toRoomResponses([room]);
   res.status(201).json(response);
 }
@@ -59,10 +76,12 @@ export async function getRoom(req: AuthedRequest, res: Response) {
   const access = await findRoomForMember(req.params.id, getUserId(req));
   if (!('room' in access)) return res.status(access.status).json({ error: access.error });
   const { room } = access;
+  const sharedItemIds = sharedItemIdsOf(room);
+  const shared = sharedItemIds === undefined ? {} : { _id: { $in: sharedItemIds } };
   const [[response], items, closet, messages] = await Promise.all([
     toRoomResponses([room]),
     ClothingItem.find({ _id: { $in: room.outfitItems } }),
-    ClothingItem.find({ owner: hostIdOf(room), isArchived: false }).sort({ createdAt: -1, _id: -1 }),
+    ClothingItem.find({ owner: hostIdOf(room), isArchived: false, ...shared }).sort({ createdAt: -1, _id: -1 }),
     Message.find({ room: room._id }).sort({ createdAt: -1, _id: -1 }).limit(ROOM_LIMITS.recentMessages),
   ]);
   const itemsById = new Map(items.map((item) => [item.id as string, item]));

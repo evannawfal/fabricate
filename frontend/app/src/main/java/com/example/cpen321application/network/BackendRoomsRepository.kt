@@ -36,8 +36,9 @@ class BackendRoomsRepository(
 
     override suspend fun listRooms(): List<Room> = api.send("/rooms") { it.getJSONArray("rooms").map(::parseRoom) }
 
-    override suspend fun createRoom(name: String, friendIds: List<String>): Room {
+    override suspend fun createRoom(name: String, friendIds: List<String>, sharedItemIds: List<String>?): Room {
         val body = JSONObject().put("name", name).put("friendIds", JSONArray(friendIds))
+        sharedItemIds?.let { body.put("sharedItemIds", JSONArray(it)) }
         return api.send("/rooms", body, parse = ::parseRoom)
     }
 
@@ -147,6 +148,7 @@ private fun parseRoom(json: JSONObject) = Room(
     members = json.getJSONArray("members").map { RoomMember(it.getString("id"), it.getString("name")) },
     hostId = json.getString("hostId"),
     expiresAt = Instant.parse(json.getString("expiresAt")),
+    sharesWholeCloset = json.optBoolean("sharesWholeCloset", true),
 )
 
 private fun parseMessage(json: JSONObject) = ChatMessage(
