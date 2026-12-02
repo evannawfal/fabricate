@@ -13,8 +13,8 @@ import com.example.cpen321application.network.BackendOutfitRepository
 import com.example.cpen321application.network.BackendProfileRepository
 import com.example.cpen321application.network.BackendRoomsRepository
 import com.example.cpen321application.network.BackendSocialRepository
+import com.example.cpen321application.network.HttpConnections
 import kotlinx.coroutines.flow.first
-import okhttp3.OkHttpClient
 import org.junit.Assert.assertNotNull
 import java.util.concurrent.TimeUnit
 
@@ -27,7 +27,9 @@ class TesterAccount {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val sessionStore = SessionStore(instrumentation.targetContext)
     val token: suspend () -> String? = { sessionStore.token.first() }
-    private val http = OkHttpClient.Builder()
+    // Shares the app's connection pool, which is emptied when the device's network changes, so a
+    // connection from before Wi-Fi reconnected isn't reused.
+    private val http = HttpConnections.clientBuilder()
         .readTimeout(2, TimeUnit.MINUTES)
         .build()
     val closet = BackendClothingRepository(tokenProvider = token, client = http)
@@ -35,6 +37,10 @@ class TesterAccount {
     val rooms = BackendRoomsRepository(tokenProvider = token)
     val social = BackendSocialRepository(tokenProvider = token, client = http)
     val profile = BackendProfileRepository(tokenProvider = token)
+
+    init {
+        HttpConnections.watchNetwork(instrumentation.targetContext)
+    }
 
     private val addedItemIds = mutableListOf<String>()
 
