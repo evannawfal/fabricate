@@ -17,6 +17,7 @@ import com.example.cpen321application.screens.CONFIRM_REMOVE_FRIEND_TAG
 import com.example.cpen321application.screens.FRIEND_ROW_TAG
 import com.example.cpen321application.support.TesterAccount
 import com.example.cpen321application.support.UserB
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.openFriends
 import com.example.cpen321application.support.waitFor
 import com.example.cpen321application.support.waitForText
@@ -53,7 +54,7 @@ class RemoveFriendTest {
 
     @After
     fun cleanUp() {
-        app?.close()
+        app?.closeAfterTest()
     }
 
     // A list row merges its texts into its own node.

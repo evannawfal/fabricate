@@ -25,6 +25,7 @@ import com.example.cpen321application.screens.CLOSET_ITEM_IMAGE_TAG
 import com.example.cpen321application.screens.CLOSET_ITEM_TAG
 import com.example.cpen321application.screens.UPLOAD_PROGRESS_TAG
 import com.example.cpen321application.support.GalleryPhotos
+import com.example.cpen321application.support.TesterSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -59,6 +60,7 @@ class UploadClothingTest {
 
     @Before
     fun readClosetBefore() = runBlocking {
+        TesterSession.renewIfEndingSoon()
         assertNotNull("Sign in to the app before running the end-to-end tests", sessionStore.token.first())
         itemsBefore = closet.listItems()
     }

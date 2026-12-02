@@ -28,8 +28,10 @@ import com.example.cpen321application.screens.ROOM_ITEM_TAG
 import com.example.cpen321application.screens.ROOM_NAME_FIELD_TAG
 import com.example.cpen321application.screens.SAVE_ROOM_OUTFIT_TAG
 import com.example.cpen321application.support.TesterAccount
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.openRooms
 import com.example.cpen321application.support.waitForTag
+import com.example.cpen321application.support.waitUntilDisplayed
 import com.example.cpen321application.support.waitUntilGone
 import com.example.cpen321application.support.waitUntilRoomConnected
 import kotlinx.coroutines.runBlocking
@@ -68,7 +70,7 @@ class CreateRoomTest {
 
     @After
     fun cleanUp() {
-        app?.close()
+        app?.closeAfterTest()
     }
 
     private fun roomsCreated(): List<Room> = runBlocking { tester.rooms.listRooms() }.filter { it.name == ROOM_NAME }
@@ -82,7 +84,7 @@ class CreateRoomTest {
         composeRule.waitForTag(CREATE_ROOM_TAG)
         composeRule.onNodeWithTag(CREATE_ROOM_TAG).performClick()
         // The dialog is titled "Create room" like the button that opens it, so it's found by its fields.
-        composeRule.onNodeWithTag(ROOM_NAME_FIELD_TAG).assertIsDisplayed()
+        composeRule.waitUntilDisplayed(hasTestTag(ROOM_NAME_FIELD_TAG))
         composeRule.onNodeWithText("Invite friends").assertIsDisplayed()
         composeRule.onNode(friendCheckbox).assertIsDisplayed()
         composeRule.onNodeWithText("Create").assertIsNotEnabled()

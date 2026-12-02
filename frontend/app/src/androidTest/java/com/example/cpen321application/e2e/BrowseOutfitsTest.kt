@@ -30,6 +30,7 @@ import com.example.cpen321application.screens.OUTFIT_NAME_FIELD_TAG
 import com.example.cpen321application.screens.SAVE_OUTFIT_BUTTON_TAG
 import com.example.cpen321application.support.DeviceNetwork
 import com.example.cpen321application.support.TesterAccount
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.closetCard
 import com.example.cpen321application.support.waitFor
 import com.example.cpen321application.support.waitForText
@@ -76,7 +77,7 @@ class BrowseOutfitsTest {
     @After
     fun cleanUp() {
         if (offline) DeviceNetwork.turnOn(tester)
-        app?.close()
+        app?.closeAfterTest()
         runBlocking { tester.cleanUp() }
     }
 
@@ -159,7 +160,7 @@ class BrowseOutfitsTest {
         composeRule.waitForText("My Closet")
         composeRule.onNodeWithText("Outfits").performClick()
 
-        composeRule.waitForText("Couldn't load your outfits")
+        composeRule.waitForText("Couldn't load your outfits", DeviceNetwork.ERROR_TIMEOUT_MS)
         composeRule.onNodeWithText(DeviceNetwork.NO_CONNECTION_MESSAGE).assertIsDisplayed()
 
         DeviceNetwork.turnOn(tester)

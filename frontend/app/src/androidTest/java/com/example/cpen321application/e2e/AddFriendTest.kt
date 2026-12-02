@@ -20,6 +20,7 @@ import com.example.cpen321application.screens.INCOMING_REQUEST_TAG
 import com.example.cpen321application.screens.OUTGOING_REQUEST_TAG
 import com.example.cpen321application.support.TesterAccount
 import com.example.cpen321application.support.UserB
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.openFriends
 import com.example.cpen321application.support.waitFor
 import com.example.cpen321application.support.waitForText
@@ -56,12 +57,12 @@ class AddFriendTest {
 
     @After
     fun cleanUp() {
-        app?.close()
+        app?.closeAfterTest()
     }
 
     // Steps 1-2. The app reads friend requests when it opens, so it's reopened to see new ones.
     private fun openFriends() {
-        app?.close()
+        app?.closeAfterTest()
         app = ActivityScenario.launch(MainActivity::class.java)
         composeRule.openFriends()
         composeRule.onNodeWithTag(ADD_FRIEND_EMAIL_TAG).assertIsDisplayed()

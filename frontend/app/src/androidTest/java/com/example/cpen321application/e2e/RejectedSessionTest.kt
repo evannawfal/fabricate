@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.cpen321application.auth.SessionStore
 import com.example.cpen321application.navigation.AppNavHost
+import com.example.cpen321application.support.DeviceNetwork
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -54,7 +55,9 @@ class RejectedSessionTest {
 
         composeRule.setContent { AppNavHost() }
 
-        composeRule.waitUntil(timeoutMillis = 15_000) {
+        // The back-end's rejection can take until the app's read timeout if an earlier test's network
+        // switch left the app a dead connection.
+        composeRule.waitUntil(timeoutMillis = DeviceNetwork.ERROR_TIMEOUT_MS) {
             composeRule.onAllNodesWithText("Sign in with Google").fetchSemanticsNodes().isNotEmpty()
         }
         assertNull(runBlocking { sessionStore.token.first() })

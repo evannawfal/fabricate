@@ -14,7 +14,6 @@ import com.example.cpen321application.network.BackendProfileRepository
 import com.example.cpen321application.network.BackendRoomsRepository
 import com.example.cpen321application.network.BackendSocialRepository
 import kotlinx.coroutines.flow.first
-import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertNotNull
 import java.util.concurrent.TimeUnit
@@ -28,9 +27,7 @@ class TesterAccount {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val sessionStore = SessionStore(instrumentation.targetContext)
     val token: suspend () -> String? = { sessionStore.token.first() }
-    // No connection is reused: one opened before a test turned the network off would hang until it timed out.
     private val http = OkHttpClient.Builder()
-        .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
         .readTimeout(2, TimeUnit.MINUTES)
         .build()
     val closet = BackendClothingRepository(tokenProvider = token, client = http)
@@ -46,7 +43,9 @@ class TesterAccount {
     private var postIdsBefore: Set<String>? = null
 
     suspend fun setUp() {
+        TesterSession.renewIfEndingSoon()
         assertNotNull("Sign in to the app before running the end-to-end tests", token())
+        removeLeftovers()
         outfitIdsBefore = outfits.listOutfits().map { it.id }.toSet()
         postIdsBefore = social.listPosts().map { it.id }.toSet()
     }
@@ -84,7 +83,22 @@ class TesterAccount {
         if (postIdsBefore != null) addedPosts().forEach { social.deletePost(it.id) }
     }
 
+    /** Closes the open connections. One opened before the network was turned off would hang until it timed out. */
+    fun dropConnections() = http.connectionPool.evictAll()
+
+    // A test that failed partway may not have cleaned up. Its clothes, outfits and posts would show up
+    // twice next to this test's own, so remove them first. All test data is named with TEST_PREFIX.
+    private suspend fun removeLeftovers() {
+        outfits.listOutfits().filter { it.name.startsWith(TEST_PREFIX) }.forEach { outfits.deleteOutfit(it.id) }
+        closet.listItems().filter { it.name.startsWith(TEST_PREFIX) }.forEach { closet.deleteItem(it.id) }
+        val myId = social.currentUserId()
+        social.listPosts()
+            .filter { it.authorId == myId && it.caption.startsWith(TEST_PREFIX) }
+            .forEach { social.deletePost(it.id) }
+    }
+
     private companion object {
         const val SHIRT_PHOTO = "shirt.jpg"
+        const val TEST_PREFIX = "E2E "
     }
 }

@@ -25,6 +25,7 @@ import com.example.cpen321application.screens.social.SUBMIT_POST_BUTTON_TAG
 import com.example.cpen321application.support.DeviceNetwork
 import com.example.cpen321application.support.GalleryPhotos
 import com.example.cpen321application.support.TesterAccount
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.waitForTag
 import com.example.cpen321application.support.waitForText
 import com.example.cpen321application.support.waitUntilGone
@@ -62,7 +63,7 @@ class PostOutfitTest {
     fun cleanUp() {
         if (offline) DeviceNetwork.turnOn(tester)
         gallery.removeAdded()
-        app?.close()
+        app?.closeAfterTest()
         runBlocking { tester.cleanUp() }
     }
 
@@ -98,7 +99,7 @@ class PostOutfitTest {
         composeRule.onNodeWithTag(SUBMIT_POST_BUTTON_TAG).performClick()
 
         // Step 7
-        composeRule.waitUntilGone(hasTestTag(SUBMIT_POST_BUTTON_TAG))
+        composeRule.waitUntilGone(hasTestTag(SUBMIT_POST_BUTTON_TAG), SHARE_TIMEOUT_MS)
         composeRule.waitForTag(SOCIAL_POST_CARD_TAG)
         composeRule.onAllNodesWithTag(SOCIAL_POST_CARD_TAG).onFirst()
             .assert(hasAnyDescendant(hasText(CAPTION)))
@@ -125,7 +126,7 @@ class PostOutfitTest {
 
         composeRule.onNodeWithText("Cancel").performClick()
 
-        composeRule.waitUntilGone(hasTestTag(SUBMIT_POST_BUTTON_TAG))
+        composeRule.waitUntilGone(hasTestTag(SUBMIT_POST_BUTTON_TAG), SHARE_TIMEOUT_MS)
         composeRule.onNodeWithTag(CREATE_POST_BUTTON_TAG).assertIsDisplayed()
         assertEquals(emptyList<SocialPost>(), sharedPosts())
     }
@@ -138,17 +139,19 @@ class PostOutfitTest {
         offline = true
 
         composeRule.onNodeWithTag(SUBMIT_POST_BUTTON_TAG).performClick()
-        composeRule.waitForText(DeviceNetwork.NO_CONNECTION_MESSAGE)
+        composeRule.waitForText(DeviceNetwork.NO_CONNECTION_MESSAGE, DeviceNetwork.ERROR_TIMEOUT_MS)
         composeRule.onNodeWithTag(SUBMIT_POST_BUTTON_TAG).assertIsDisplayed()
 
         DeviceNetwork.turnOn(tester)
         offline = false
         composeRule.onNodeWithTag(SUBMIT_POST_BUTTON_TAG).performClick()
-        composeRule.waitUntilGone(hasTestTag(SUBMIT_POST_BUTTON_TAG))
+        composeRule.waitUntilGone(hasTestTag(SUBMIT_POST_BUTTON_TAG), SHARE_TIMEOUT_MS)
         assertEquals(listOf(CAPTION), sharedPosts().map { it.caption })
     }
 
     private companion object {
+        // Sharing uploads the photo to the deployed back-end, which the app waits up to a minute for.
+        const val SHARE_TIMEOUT_MS = 90_000L
         const val OUTFIT_PHOTO = "shirt.jpg"
         const val CAPTION = "E2E outfit of the day"
     }
