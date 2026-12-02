@@ -14,7 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -34,6 +37,11 @@ fun LoginScreen(
   modifier: Modifier = Modifier,
 ) {
   val isLoading = uiState is LoginUiState.Loading
+  val titleColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+    Color.White
+  } else {
+    MaterialTheme.colorScheme.onBackground
+  }
 
   Column(
     modifier = modifier
@@ -44,11 +52,14 @@ fun LoginScreen(
   ) {
     Text(
       text = stringResource(R.string.login_title),
+      color = titleColor,
+      fontWeight = FontWeight.Bold,
       style = MaterialTheme.typography.displayMedium,
     )
     Spacer(Modifier.height(TitleSpacing))
     Text(
       text = stringResource(R.string.login_subtitle),
+      color = titleColor,
       style = MaterialTheme.typography.bodyLarge,
     )
     Spacer(Modifier.height(ButtonSpacing))
