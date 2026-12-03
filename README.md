@@ -215,3 +215,4 @@ cd ~/fabricate && git pull --ff-only && bash backend/scripts/deploy-server.sh
 
 The Google OAuth app is **published to production**, so any Google account can sign
 in. No credentials or client IDs need to be configured in the app.
+ 
