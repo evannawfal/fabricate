@@ -79,11 +79,6 @@ fun ShopScreen(viewModel: ShopViewModel, closetItems: List<ClothingItem>, modifi
         StoreItemDetails(openItem, onClose = viewModel::closeItem, modifier = modifier)
     } else {
         Column(modifier = modifier.fillMaxSize()) {
-            Text(
-                "Recommended for you",
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
-            )
             DepartmentPicker(state.department, onSelect = viewModel::selectDepartment)
             ShopContent(state, onOpenItem = viewModel::openItem, onRetry = viewModel::load)
         }
