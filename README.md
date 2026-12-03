@@ -1,15 +1,20 @@
-# Fabricate (CPEN 321 — M1)
+# Fabricate (CPEN 321 — M3 Final Release)
 
-An Android app skeleton with a Node.js/TypeScript back-end. The app has three
-independent features:
+Fabricate is a digital wardrobe and outfit generation app: an Android app (Kotlin, Jetpack Compose)
+with a Node.js/TypeScript back-end. Its features are:
 
-1. **Login + Server** — Google Sign-In, then displays the server/client IP
-   addresses, server/client local times, the app owner's name (from a back-end
-   API), and the signed-in user's name.
-2. **Live Updates** — a 16×16 pixel-art canvas that fills in live, streamed from
-   a course web-socket server and relayed through the back-end.
-3. **Timer** — a countdown timer that, on completion, fetches and displays a
-   trivia question (Open Trivia DB).
+1. **Manage Closet** — add clothing items from a front and back photo, which the Claude API
+   classifies; browse, edit and remove items, and keep track of dirty clothes in a wash bin.
+2. **Customize Avatar** — build a 3D avatar from your measurements and try clothes on it.
+3. **Create Outfit** — generate a daily outfit from your clean clothes for an occasion and today's
+   weather (OpenWeather), save outfits and browse past ones.
+4. **Recommend Clothes to Buy** — find gaps in your closet and items from online stores (Serper)
+   that fill them.
+5. **Friends and Social** — friend requests, outfit-of-the-day posts and likes, and live rooms where
+   friends build outfits together from the host's closet.
+6. **Account** — sign in with Google, sign out.
+
+The requirements, design, tests and code review are in [`documentation/`](documentation/).
 
 _Keep this README up to date with the steps required to build and run the frontend and backend._
 
@@ -27,15 +32,15 @@ Install the following before the frontend or backend setup steps:
 
 - [Android Studio](https://developer.android.com/studio) (latest version)
 - [Java 17](https://adoptium.net/temurin/releases/?version=17)
-- [Android SDK](https://developer.android.com/studio) with API level 35 (Android 15)
+- [Android SDK](https://developer.android.com/studio) with API level 35 (the app compiles against it), and the API 36 system image for the emulator
 
 ### Setup
 
 1. **Open project**: Open the `frontend/` directory in Android Studio.
 2. **Sync Gradle**: Click "Sync Now" when prompted (or run `cd frontend && ./gradlew build`).
-3. **Configure Android SDK**: Ensure Android SDK API 35 is installed.
+3. **Configure Android SDK**: Ensure Android SDK API 35 and the API 36 system image are installed.
 4. **Set up emulator/device**:
-   - Create an AVD with **Pixel 9** and the **Android 15 (API 35)** system image (or newer), **or**
+   - Create an AVD with **Pixel 9** and the **Android 16 "Baklava" (API 36)** system image (the course's grading emulator), **or**
    - Connect a physical Android device running Android 8.0 (API 26) or newer.
 5. **Set up app config**: copy the example file:
    ```bash
@@ -74,7 +79,11 @@ cp backend/.env.example backend/.env
 - `MONGODB_URI` (required): the MongoDB connection string. Docker Compose sets this automatically.
 - `PORT` (optional): defaults to `3000`.
 - `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER` (needed for photos and avatars): see [File storage](#file-storage).
-- `ANTHROPIC_API_KEY` (needed to classify clothing photos): see [Photo classification](#photo-classification).
+- `ANTHROPIC_API_KEY` (needed to classify clothing photos and generate daily outfits): see [Photo classification](#photo-classification).
+- `OPENWEATHER_API_KEY` (optional): the current weather for daily outfits. Without it, outfits are generated without the weather.
+- `SERPER_API_KEY` (needed for store recommendations): without it, the Shop screen's store search responds with `503`.
+
+The values the course staff need are in our DevelopmentInfo submission. The back-end tests need none of them.
 
 ### Database
 
@@ -119,6 +128,7 @@ per photo; the account has a monthly spend limit.
 
 Classification is optional for running the server: without a key, everything else works and
 features that classify photos respond with `503 Photo classification is not available right now`.
+The same key is used to generate daily outfits, which also respond with `503` without it.
 Tests never call the real API.
 
 ### Option 1: Run locally

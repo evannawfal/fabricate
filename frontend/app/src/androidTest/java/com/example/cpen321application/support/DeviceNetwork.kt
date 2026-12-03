@@ -12,6 +12,10 @@ import kotlinx.coroutines.runBlocking
 object DeviceNetwork {
     const val NO_CONNECTION_MESSAGE = "Couldn't reach the server. Check your connection and try again."
 
+    // A request on a connection opened before the network went off isn't refused; it waits until the
+    // app's read timeout runs out (up to 2 minutes) before the app says it couldn't reach the server.
+    const val ERROR_TIMEOUT_MS = 150_000L
+
     private const val TIMEOUT_MS = 30_000L
     private const val POLL_MS = 500L
 
@@ -19,7 +23,13 @@ object DeviceNetwork {
         runShellCommand("svc wifi disable")
         runShellCommand("svc data disable")
         // Waits until the back-end really is out of reach, or the test would race the switch.
-        waitUntil("the device is still online") { !reachesBackEnd(tester) }
+        try {
+            waitUntil("the device is still online") { !reachesBackEnd(tester) }
+        } catch (e: IllegalStateException) {
+            // The test's @After doesn't know the network was turned off yet, so turn it back on here.
+            turnOn(tester)
+            throw e
+        }
     }
 
     // Wi-Fi comes back first. If mobile data came back with it, the device would connect over data,
@@ -31,6 +41,8 @@ object DeviceNetwork {
     }
 
     private fun reachesBackEnd(tester: TesterAccount): Boolean = runBlocking {
+        // A connection from before the switch would answer wrongly or hang, so each check opens a new one.
+        tester.dropConnections()
         try {
             tester.closet.listItems()
             true

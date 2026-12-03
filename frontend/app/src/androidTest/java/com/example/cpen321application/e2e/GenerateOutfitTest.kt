@@ -29,7 +29,10 @@ import com.example.cpen321application.screens.REGENERATE_OUTFIT_TAG
 import com.example.cpen321application.screens.SAVE_GENERATED_OUTFIT_TAG
 import com.example.cpen321application.screens.occasionOptionTag
 import com.example.cpen321application.support.EmulatorLocation
+import com.example.cpen321application.support.GENERATE_TIMEOUT_MS
 import com.example.cpen321application.support.TesterAccount
+import com.example.cpen321application.support.UI_TIMEOUT_MS
+import com.example.cpen321application.support.waitForGeneratedOutfit
 import com.example.cpen321application.support.waitForTag
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -90,7 +93,7 @@ class GenerateOutfitTest {
     private fun awaitGeneratedOutfit(occasion: OutfitOccasion): String {
         composeRule.waitForTag(GENERATING_OUTFIT_TAG, UI_TIMEOUT_MS)
         composeRule.onNodeWithTag(GENERATING_OUTFIT_TAG).assertIsDisplayed()
-        composeRule.waitForTag(GENERATED_OUTFIT_NAME_TAG, GENERATE_TIMEOUT_MS)
+        composeRule.waitForGeneratedOutfit()
 
         composeRule.onNodeWithText("${occasion.label} outfit").assertIsDisplayed()
         composeRule.onNodeWithTag(GENERATED_OUTFIT_WEATHER_TAG)
@@ -167,9 +170,7 @@ class GenerateOutfitTest {
         const val TEST_BOTTOM = "E2E Test Jeans"
         const val MISSING_BOTTOM_MESSAGE =
             "Your clean clothes don't include a bottom. Add one to your closet or empty your wash bin."
-        const val UI_TIMEOUT_MS = 10_000L
 
         // The back-end can spend over 90 s on generation: Claude's timeout, retried twice.
-        const val GENERATE_TIMEOUT_MS = 120_000L
     }
 }

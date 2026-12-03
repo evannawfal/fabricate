@@ -23,6 +23,7 @@ import com.example.cpen321application.screens.SAVE_ROOM_OUTFIT_TAG
 import com.example.cpen321application.screens.SEND_MESSAGE_TAG
 import com.example.cpen321application.support.DeviceNetwork
 import com.example.cpen321application.support.TesterAccount
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.openRooms
 import com.example.cpen321application.support.waitFor
 import com.example.cpen321application.support.waitForText
@@ -64,7 +65,7 @@ class OpenRoomTest {
     @After
     fun cleanUp() {
         if (offline) DeviceNetwork.turnOn(tester)
-        app?.close()
+        app?.closeAfterTest()
     }
 
     private val roomCard = hasTestTag(ROOM_ITEM_TAG) and hasText(ROOM_NAME)
@@ -106,7 +107,7 @@ class OpenRoomTest {
         app = ActivityScenario.launch(MainActivity::class.java)
         composeRule.openRooms()
 
-        composeRule.waitForText(DeviceNetwork.NO_CONNECTION_MESSAGE)
+        composeRule.waitForText(DeviceNetwork.NO_CONNECTION_MESSAGE, DeviceNetwork.ERROR_TIMEOUT_MS)
         DeviceNetwork.turnOn(tester)
         offline = false
         composeRule.onNodeWithText("Try again").performClick()

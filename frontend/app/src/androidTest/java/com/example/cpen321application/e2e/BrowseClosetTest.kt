@@ -15,6 +15,7 @@ import com.example.cpen321application.model.ClothingCategory
 import com.example.cpen321application.screens.CLOSET_ITEM_TAG
 import com.example.cpen321application.support.DeviceNetwork
 import com.example.cpen321application.support.TesterAccount
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.closetCard
 import com.example.cpen321application.support.selectCategory
 import com.example.cpen321application.support.waitFor
@@ -53,7 +54,7 @@ class BrowseClosetTest {
     @After
     fun cleanUp() {
         if (offline) DeviceNetwork.turnOn(tester)
-        app?.close()
+        app?.closeAfterTest()
         runBlocking { tester.cleanUp() }
     }
 
@@ -106,7 +107,7 @@ class BrowseClosetTest {
         offline = true
 
         openCloset()
-        composeRule.waitForText("Couldn't load your closet")
+        composeRule.waitForText("Couldn't load your closet", DeviceNetwork.ERROR_TIMEOUT_MS)
         composeRule.onNodeWithText(DeviceNetwork.NO_CONNECTION_MESSAGE).assertIsDisplayed()
 
         DeviceNetwork.turnOn(tester)

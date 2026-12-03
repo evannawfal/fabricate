@@ -19,6 +19,7 @@ import com.example.cpen321application.MainActivity
 import com.example.cpen321application.model.ClothingCategory
 import com.example.cpen321application.model.ClothingItem
 import com.example.cpen321application.support.TesterAccount
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.closetCard
 import com.example.cpen321application.support.waitFor
 import com.example.cpen321application.support.waitForText
@@ -55,7 +56,7 @@ class EditItemTest {
 
     @After
     fun cleanUp() {
-        app?.close()
+        app?.closeAfterTest()
         runBlocking { tester.cleanUp() }
     }
 

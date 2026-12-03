@@ -73,7 +73,7 @@ class BackendOutfitRepository(
         val JSON = "application/json".toMediaType()
 
         // The back-end can spend over 90 s on generation: Claude's timeout, retried twice.
-        val defaultClient: OkHttpClient = OkHttpClient.Builder()
+        val defaultClient: OkHttpClient = HttpConnections.clientBuilder()
             .readTimeout(2, TimeUnit.MINUTES)
             .build()
     }

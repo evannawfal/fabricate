@@ -16,6 +16,7 @@ import com.example.cpen321application.data.Room
 import com.example.cpen321application.screens.CREATE_ROOM_TAG
 import com.example.cpen321application.screens.ROOM_ITEM_TAG
 import com.example.cpen321application.support.TesterAccount
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.openRooms
 import com.example.cpen321application.support.waitForTag
 import com.example.cpen321application.support.waitUntilRoomConnected
@@ -55,7 +56,7 @@ class LeaveRoomTest {
 
     @After
     fun cleanUp() {
-        app?.close()
+        app?.closeAfterTest()
     }
 
     // Main success scenario

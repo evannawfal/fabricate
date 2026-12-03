@@ -21,6 +21,7 @@ import com.example.cpen321application.screens.CLOSET_ITEM_TAG
 import com.example.cpen321application.screens.WASH_BIN_BADGE_TAG
 import com.example.cpen321application.support.DeviceNetwork
 import com.example.cpen321application.support.TesterAccount
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.closetCard
 import com.example.cpen321application.support.selectCategory
 import com.example.cpen321application.support.waitFor
@@ -65,7 +66,7 @@ class RemoveFromWashBinTest {
     @After
     fun cleanUp() {
         if (offline) DeviceNetwork.turnOn(tester)
-        app?.close()
+        app?.closeAfterTest()
         runBlocking { tester.cleanUp() }
     }
 
@@ -144,7 +145,7 @@ class RemoveFromWashBinTest {
         offline = true
         composeRule.onNodeWithText("Mark clean").performScrollTo().performClick()
 
-        composeRule.waitForText("Couldn't mark 1 item clean")
+        composeRule.waitForText("Couldn't mark 1 item clean", DeviceNetwork.ERROR_TIMEOUT_MS)
         composeRule.onNodeWithText(DeviceNetwork.NO_CONNECTION_MESSAGE).assertIsDisplayed()
         composeRule.onNodeWithText("OK").performClick()
         composeRule.onNodeWithText("In the wash bin").assertIsDisplayed()

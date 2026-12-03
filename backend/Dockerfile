@@ -1,10 +1,12 @@
 # syntax=docker/dockerfile:1
 
-FROM node:24-alpine
+# Debian, not Alpine: onnxruntime-node (used for background removal) needs glibc.
+FROM node:24-slim
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+# onnxruntime-node would also download its CUDA build, which GitHub no longer serves; the CPU build is enough.
+RUN npm ci --onnxruntime-node-install-cuda=skip
 
 COPY . .
 

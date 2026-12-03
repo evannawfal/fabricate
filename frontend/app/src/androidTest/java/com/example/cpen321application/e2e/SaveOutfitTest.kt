@@ -39,7 +39,9 @@ import com.example.cpen321application.screens.occasionOptionTag
 import com.example.cpen321application.support.DeviceNetwork
 import com.example.cpen321application.support.EmulatorLocation
 import com.example.cpen321application.support.TesterAccount
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.waitFor
+import com.example.cpen321application.support.waitForGeneratedOutfit
 import com.example.cpen321application.support.waitForTag
 import com.example.cpen321application.support.waitForText
 import com.example.cpen321application.support.waitUntilGone
@@ -80,7 +82,7 @@ class SaveOutfitTest {
     fun cleanUp() {
         if (offline) DeviceNetwork.turnOn(tester)
         EmulatorLocation.clear()
-        app?.close()
+        app?.closeAfterTest()
         runBlocking { tester.cleanUp() }
     }
 
@@ -149,7 +151,7 @@ class SaveOutfitTest {
         openOutfits()
         composeRule.onNodeWithTag(GENERATE_OUTFIT_BUTTON_TAG).performClick()
         composeRule.onNodeWithTag(occasionOptionTag(OutfitOccasion.Casual)).performClick()
-        composeRule.waitForTag(GENERATED_OUTFIT_NAME_TAG, GENERATE_TIMEOUT_MS)
+        composeRule.waitForGeneratedOutfit()
         val name = composeRule.onNodeWithTag(GENERATED_OUTFIT_NAME_TAG).fetchSemanticsNode()
             .config[SemanticsProperties.Text].joinToString()
         // Each item shows its photo, with its category's initial behind it, then its name last.
@@ -221,7 +223,7 @@ class SaveOutfitTest {
         offline = true
 
         composeRule.onNodeWithTag(SAVE_OUTFIT_BUTTON_TAG).performScrollTo().performClick()
-        composeRule.waitForText(DeviceNetwork.NO_CONNECTION_MESSAGE)
+        composeRule.waitForText(DeviceNetwork.NO_CONNECTION_MESSAGE, DeviceNetwork.ERROR_TIMEOUT_MS)
         // The editor stays open, still scrolled down to the error under the outfit's items.
         composeRule.onNodeWithText("New outfit").performScrollTo().assertIsDisplayed()
         composeRule.onNode(hasTestTag(OUTFIT_NAME_FIELD_TAG) and hasText(OUTFIT_NAME)).assertIsDisplayed()
@@ -243,6 +245,5 @@ class SaveOutfitTest {
         const val BOTTOM_LIMIT_MESSAGE = "An outfit can have at most 1 bottom. Deselect one to pick another."
 
         // The back-end can spend over 90 s on generation: Claude's timeout, retried twice.
-        const val GENERATE_TIMEOUT_MS = 120_000L
     }
 }

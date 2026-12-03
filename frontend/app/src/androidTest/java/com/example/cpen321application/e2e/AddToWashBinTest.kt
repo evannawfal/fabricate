@@ -13,6 +13,7 @@ import com.example.cpen321application.model.ClothingCategory
 import com.example.cpen321application.model.ClothingItem
 import com.example.cpen321application.support.DeviceNetwork
 import com.example.cpen321application.support.TesterAccount
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.closetCard
 import com.example.cpen321application.support.waitFor
 import com.example.cpen321application.support.waitForText
@@ -53,7 +54,7 @@ class AddToWashBinTest {
     @After
     fun cleanUp() {
         if (offline) DeviceNetwork.turnOn(tester)
-        app?.close()
+        app?.closeAfterTest()
         runBlocking { tester.cleanUp() }
     }
 
@@ -124,7 +125,7 @@ class AddToWashBinTest {
         offline = true
         composeRule.onNodeWithText("Move to wash bin").performScrollTo().performClick()
 
-        composeRule.waitForText("Couldn't move 1 item to the wash bin")
+        composeRule.waitForText("Couldn't move 1 item to the wash bin", DeviceNetwork.ERROR_TIMEOUT_MS)
         composeRule.onNodeWithText(DeviceNetwork.NO_CONNECTION_MESSAGE).assertIsDisplayed()
         composeRule.onNodeWithText("OK").performClick()
         composeRule.onNodeWithText("Clean").assertIsDisplayed()

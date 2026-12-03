@@ -43,6 +43,8 @@ import com.example.cpen321application.screens.ROOM_ITEM_TAG
 import com.example.cpen321application.screens.ROOM_NAME_FIELD_TAG
 import com.example.cpen321application.screens.SAVE_ROOM_OUTFIT_TAG
 import com.example.cpen321application.screens.SEND_MESSAGE_TAG
+import com.example.cpen321application.support.TesterSession
+import com.example.cpen321application.support.UI_TIMEOUT_MS
 import com.example.cpen321application.support.openRooms
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -85,6 +87,7 @@ class JoinRoomTest {
     @Before
     fun setUp() = runBlocking {
         assumeTrue("Pass User B's email as the friendEmail argument to run the room test", friendEmail != null)
+        TesterSession.renewIfEndingSoon()
         assertNotNull("Sign in to the app before running the end-to-end tests", token())
         outfitsBefore = outfits.listOutfits()
     }
@@ -297,7 +300,6 @@ class JoinRoomTest {
         const val MESSAGE_OFFLINE = "Back online"
         const val MESSAGE_WHILE_AWAY = "Sent while you were away"
         const val MESSAGE_AFTER_LEAVE = "Still here"
-        const val UI_TIMEOUT_MS = 10_000L
         const val FRIEND_POLL_MS = 2_000L
 
         // Socket.IO waits up to 5 s between reconnection attempts.

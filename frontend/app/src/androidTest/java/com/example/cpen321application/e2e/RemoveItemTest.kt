@@ -18,6 +18,7 @@ import com.example.cpen321application.model.ClothingItem
 import com.example.cpen321application.screens.OUTFIT_CARD_TAG
 import com.example.cpen321application.screens.OUTFIT_ITEM_CHOICE_TAG
 import com.example.cpen321application.support.TesterAccount
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.closetCard
 import com.example.cpen321application.support.waitFor
 import com.example.cpen321application.support.waitForText
@@ -57,7 +58,7 @@ class RemoveItemTest {
 
     @After
     fun cleanUp() {
-        app?.close()
+        app?.closeAfterTest()
         runBlocking { tester.cleanUp() }
     }
 

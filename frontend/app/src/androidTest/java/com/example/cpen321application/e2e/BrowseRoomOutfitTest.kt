@@ -23,6 +23,7 @@ import com.example.cpen321application.screens.ROOM_ITEM_TAG
 import com.example.cpen321application.screens.SAVE_ROOM_OUTFIT_TAG
 import com.example.cpen321application.support.TesterAccount
 import com.example.cpen321application.support.UserB
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.openRooms
 import com.example.cpen321application.support.waitFor
 import com.example.cpen321application.support.waitUntilGone
@@ -60,7 +61,7 @@ class BrowseRoomOutfitTest {
 
     @After
     fun cleanUp() {
-        app?.close()
+        app?.closeAfterTest()
     }
 
     // The newest room User B hosts with this name that has something on its shared outfit.

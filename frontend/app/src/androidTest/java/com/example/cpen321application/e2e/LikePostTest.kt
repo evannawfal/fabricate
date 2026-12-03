@@ -20,6 +20,7 @@ import com.example.cpen321application.screens.social.SOCIAL_POST_CARD_TAG
 import com.example.cpen321application.support.DeviceNetwork
 import com.example.cpen321application.support.TesterAccount
 import com.example.cpen321application.support.UserB
+import com.example.cpen321application.support.closeAfterTest
 import com.example.cpen321application.support.waitFor
 import com.example.cpen321application.support.waitForText
 import kotlinx.coroutines.runBlocking
@@ -57,7 +58,7 @@ class LikePostTest {
     @After
     fun cleanUp() {
         if (offline) DeviceNetwork.turnOn(tester)
-        app?.close()
+        app?.closeAfterTest()
         runBlocking {
             val liked = tester.social.listPosts().filter { it.likedByMe && it.caption == CAPTION }
             liked.forEach { tester.social.unlikePost(it.id) }
@@ -119,7 +120,7 @@ class LikePostTest {
         offline = true
 
         composeRule.onNode(likeButton("Like")).performClick()
-        composeRule.waitForText(DeviceNetwork.NO_CONNECTION_MESSAGE)
+        composeRule.waitForText(DeviceNetwork.NO_CONNECTION_MESSAGE, DeviceNetwork.ERROR_TIMEOUT_MS)
         composeRule.onNodeWithText("OK").performClick()
         composeRule.onNode(postCard).assert(hasAnyDescendant(hasText("Be the first to like")))
 

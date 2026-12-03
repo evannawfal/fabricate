@@ -17,7 +17,7 @@ import org.json.JSONObject
  */
 object BackendApi {
     private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
-    private val client = OkHttpClient()
+    private val client = HttpConnections.clientBuilder().build()
     private val baseUrl: String = BuildConfig.API_BASE_URL.trimEnd('/')
 
     // Generating an avatar model on the server can take much longer than OkHttp's 10 s default.
